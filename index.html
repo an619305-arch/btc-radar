@@ -68,7 +68,7 @@ section{display:none;gap:14px;scroll-margin-top:200px}#et td:nth-child(2),#et th
 .fl div,.kp div{background:#0c0f13;border:1px solid var(--l);border-radius:6px;padding:8px 10px}
 .fl div>span,.kp div>span{display:block;color:var(--mu);font-size:13px}.fl b{font-size:17px}
 #bar{height:3px;background:#2a2f37;border-radius:2px;margin-top:10px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--o)}
-#wh{max-height:430px;overflow-y:auto}.wt{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid #1a2028;font-size:13px}
+#wh{max-height:430px;overflow-y:auto}.wt{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid #1a2028;font-size:13px}
 .wt b{color:var(--o)}.wt div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.kp b{font-size:20px}
 svg{display:block;width:100%}svg text{fill:var(--mu);font:12px "JetBrains Mono",monospace}
@@ -77,7 +77,7 @@ svg{display:block;width:100%}svg text{fill:var(--mu);font:12px "JetBrains Mono",
 </style>
 <section id="panou">
   <div class="p" id="day"><div class="h"><h2>Adresa zilei: cea mai mare acumulare din 24 h</h2><button id="dayB">Recalculează</button></div><div id="dayC" class="mu">Se caută în toate tranzacțiile din ultimele 24 h.</div><div id="bar"><i></i></div></div>
-  <div class="p"><div class="h"><h2>Mișcări mari acum, peste <select id="wmin" aria-label="Prag BTC"><option>100</option><option>250</option><option>500</option><option>1000</option></select> BTC</h2><span id="wn" class="mu"></span></div><div id="wh"><p class="mu">Se așteaptă următorul bloc.</p></div></div>
+  <div class="p"><div class="h"><h2>Mișcări mari acum, peste <select id="wmin" aria-label="Prag BTC"><option>100</option><option>250</option><option>500</option><option>1000</option></select> BTC</h2><span id="wn" class="mu"></span></div><div id="wh"><p class="mu">Se așteaptă următorul bloc.</p></div><p class="note">Numai ce pleacă spre alte adrese. Restul care se întoarce la expeditor nu se numără.</p></div>
   <div class="p" style="grid-column:1/-1"><div class="h"><h2 id="chT">Prețul BTC și acumularea balenelor</h2><div class="row"><span id="chS" class="row"></span><span id="chR" class="row"></span></div></div><svg id="ch" height="340"></svg></div>
   <div class="p" style="grid-column:1/-1"><div class="h"><h2>Concentrare: cât dețin cele mai mari adrese</h2></div><div class="kp" id="conc"></div><p class="note">Se calculează din toate adresele cu sold. Limitele dintre grupe sunt aproximate. O bursă are multe adrese, deci numărul de proprietari e mai mic.</p></div>
 </section>
@@ -268,13 +268,13 @@ $('#chS').onclick=e=>{const k=e.target.dataset.s;if(k){cs=k;drawCh()}};$('#chR')
 const SAT=1e8,DUST=1e4;
 const delta=(t,a)=>{let i=0,o=0;for(const x of t.vin)if(x.prevout?.scriptpubkey_address===a)i+=x.prevout.value;for(const x of t.vout)if(x.scriptpubkey_address===a)o+=x.value;return o-i};
 const tm=t=>t.status.block_time||now();
-async function analyze(a,maxPg=4){
+async function analyze(a,maxPg=8){
  const s=await q('/api/address/'+a),c=s.chain_stats,r={a,bal:c.balance/SAT,rp:c.realized_price||null,nin:c.funded_txo_count,nout:c.spent_txo_count,ntx:c.tx_count,pend:(s.mempool_stats?.balance_delta||0)/SAT,at:now()};
- let L=[],last,done=false;for(let p=0;p<maxPg;p++){const x=await q(`/api/address/${a}/txs?max_txs=50${last?'&after_txid='+last:''}`);L.push(...x);if(x.length<50){done=true;break}last=x.at(-1).txid;if(tm(x.at(-1))<now()-31557600&&maxPg<=4&&L.some(t=>delta(t,a)<-DUST))break}
+ let L=[],last,done=false;for(let p=0;p<maxPg;p++){const x=await q(`/api/address/${a}/txs?max_txs=50${last?'&after_txid='+last:''}`);L.push(...x);if(x.length<50){done=true;break}last=x.at(-1).txid;if(maxPg<=8&&tm(x.at(-1))<now()-31557600&&(c.spent_txo_count===0||L.some(t=>delta(t,a)<0)))break}
  if(L.length>=c.tx_count)done=true;L=L.filter(t=>t.status.confirmed!==false);
  const E=L.map(t=>({t:tm(t),d:delta(t,a),id:t.txid})),old=E.length?E.at(-1).t:0,big=E.filter(e=>Math.abs(e.d)>=DUST);
  r.done=done;r.first=done?old:null;r.oldest=old;r.fl=[1,7,30,365].map(d=>{const cut=now()-d*86400;if(!done&&old>cut)return null;const f=E.filter(e=>e.t>=cut).reduce((x,e)=>x+e.d,0)/SAT,b=r.bal-f;return{f,p:b>1e-6?f/b*100:f>0?Infinity:0}});
- const li=big.find(e=>e.d>0),lo=big.find(e=>e.d<0);r.lastIn=li?.t||null;r.lastOut=lo?.t||null;r.last=big[0]?.t||null;
+ const li=big.find(e=>e.d>0),lo=big.find(e=>e.d<0);r.lastIn=li?.t||null;r.lastOut=lo?.t||null;r.last=big[0]?.t||E[0]?.t||null;
  if(li)try{r.lip=(await q('/api/v1/historical-price?timestamp='+(li.t+14400))).prices[0].USD;r.lia=li.d/SAT}catch{}
  r.miner=L.some(t=>t.vin.some(v=>v.is_coinbase)&&delta(t,a)>0);
  const k=big.indexOf(lo);r.zombie=!!(lo&&lo.t>now()-2592000&&big[k+1]&&lo.t-big[k+1].t>=5*31557600);
@@ -350,8 +350,11 @@ $('#find').onsubmit=e=>{e.preventDefault();const a=$('#q').value.trim();if(/^(bc
 
 /* miscari mari */
 let WT=[];const seen=new Set();
-async function whales(){const m=await q('/api/mempool-blocks/0'),b=m.transactions.filter(t=>t.value>=1e10&&!seen.has(t.txid)).sort((x,y)=>y.value-x.value).slice(0,15);await pool(b,3,async t=>{const x=await q('/api/tx/'+t.txid);seen.add(t.txid);const f=x.vin.find(v=>v.prevout?.scriptpubkey_address)?.prevout.scriptpubkey_address,o=[...x.vout].sort((p,r)=>r.value-p.value),to=o.find(v=>v.scriptpubkey_address&&v.scriptpubkey_address!==f&&v.value>=1e6)||o[0];WT.unshift({v:t.value/SAT,id:t.txid,f,to:to?.scriptpubkey_address,tv:to?.value/SAT,t:now()})});WT=WT.slice(0,120);drawWh()}
-function drawWh(){const m=+$('#wmin').value,L=WT.filter(x=>x.v>=m).sort((a,b)=>b.t-a.t||b.v-a.v);$('#wn').textContent=L.length?`${L.length} găsite`:'';const A=a=>a?`<span class="lnk" data-a="${esc(a)}">${esc(name(a)||sh(a))}</span>`:'fără adresă';$('#wh').innerHTML=L.length?L.map(x=>`<div class="wt"><b class="m">${nf(x.v)} BTC</b><div>${x.f&&x.f===x.to?A(x.f)+' <span class="mu">mutare în aceeași adresă</span>':A(x.f)+' → '+A(x.to)}<br><span class="mu">${usd(x.v*S.price)}${x.f===x.to?'':`, destinația principală primește ${btc(x.tv)} BTC`}</span></div><a class="m" href="https://mempool.space/tx/${esc(x.id)}" target="_blank" rel="noopener">tx</a></div>`).join(''):`<p class="mu">Nicio tranzacție peste ${nf(m)} BTC în așteptare acum. Verific la fiecare 45 de secunde.</p>`}
+async function whales(){const m=await q('/api/mempool-blocks/0'),b=m.transactions.filter(t=>t.value>=1e10&&!seen.has(t.txid)).sort((x,y)=>y.value-x.value).slice(0,20);
+ await pool(b,3,async t=>{const x=await q('/api/tx/'+t.txid);seen.add(t.txid);const I=new Set(x.vin.map(v=>v.prevout?.scriptpubkey_address).filter(Boolean)),O=x.vout.filter(v=>v.scriptpubkey_address&&!I.has(v.scriptpubkey_address)&&v.value>0).sort((p,r)=>r.value-p.value),mv=O.reduce((s,v)=>s+v.value,0)/SAT,tot=x.vout.reduce((s,v)=>s+v.value,0)/SAT;
+  if(mv<100)return;WT.unshift({v:mv,tot,id:t.txid,f:[...I][0],nf:I.size,to:O[0]?.scriptpubkey_address,tv:O[0]?.value/SAT,nd:O.length,t:now()})});WT=WT.slice(0,120);drawWh()}
+function drawWh(){const m=+$('#wmin').value,L=WT.filter(x=>x.v>=m).sort((a,b)=>b.t-a.t||b.v-a.v);$('#wn').textContent=L.length?`${L.length} găsite`:'';const A=a=>a?`<span class="lnk" data-a="${esc(a)}">${esc(name(a)||sh(a))}</span>`:'adresă necunoscută';
+ $('#wh').innerHTML=L.length?L.map(x=>`<div class="wt"><b class="m">${nf(x.v)} BTC</b><div>${A(x.f)}${x.nf>1?` <span class="mu">+${x.nf-1}</span>`:''} → ${A(x.to)}${x.nd>1?` <span class="mu">+${x.nd-1} ${x.nd===2?'adresă':'adrese'}</span>`:''}<br><span class="mu">${usd(x.v*S.price)}${x.nd>1?`, cea mai mare destinație primește ${btc(x.tv)} BTC`:''}${x.nd>=10?', plată în lot, de obicei o bursă':''}${x.tot-x.v>=1?`, ${btc(x.tot-x.v)} BTC rest înapoi la expeditor`:''}</span></div><a class="m" href="https://mempool.space/tx/${esc(x.id)}" target="_blank" rel="noopener">tx</a></div>`).join(''):`<p class="mu">Nicio tranzacție care trimite peste ${nf(m)} BTC în următorul bloc. Verific la fiecare 45 de secunde.</p>`}
 $('#wmin').onchange=drawWh;
 
 /* adresa zilei: toate iesirile din 24 h -> cele mai mari -> crestere neta pe adresa */
@@ -366,8 +369,8 @@ async function day(force){if(busy)return;const c=ls.g('day',null);if(c&&!force&&
  catch{if(!$('#dayC b'))$('#dayC').innerHTML='Nu am putut calcula acum. Apasă „Recalculează” după ce pagina e live.'}
  bar(0);busy=false;$('#dayB').disabled=false}
 function drawDay(o){const fl=o.fl.map(x=>x&&{f:x.f,p:x.p==='n'?Infinity:x.p});$('#dayC').className='';$('#dayC').innerHTML=`<div class="big m">+${btc(o.net)} BTC</div><div class="m mu">${usd(o.net*S.price)} intrați net în 24 h</div><p class="ad m" style="margin:10px 0 0"><span class="lnk" data-a="${esc(o.a)}">${esc(o.a)}</span> ${name(o.a)?`<span class="tag o">${esc(name(o.a))}</span>`:''}</p><p style="margin:4px 0 0">Sold ${btc(o.bal)} BTC, preț mediu ${o.rp?nf(o.rp)+' $':'–'}${o.first?', prima tranzacție '+dt(o.first):''}.</p><div class="fl">${['1D','7D','30D','1Y'].map((l,i)=>`<div><span>${l}</span><b class="m">${flw(fl[i])}</b></div>`).join('')}</div>
- ${o.top?.length?`<p class="mu" style="margin:14px 0 2px">Alte intrări mari din 24 h</p>`+o.top.map(x=>`<div class="wt" style="padding:5px 0"><b class="m">+${nf(x.net)}</b><div><span class="lnk m" data-a="${esc(x.a)}">${esc(name(x.a)||sh(x.a))}</span></div><span class="mu">${x.share>=.9?'pare mutare internă':'posibilă cumpărare'}</span></div>`).join(''):''}
- <p class="note">${o.int?'Pare o mutare între portofelele aceluiași proprietar. ':''}Calculat la ${new Date(o.at*1e3).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'})}. „Nouă” înseamnă că adresa nu avea BTC la începutul perioadei. Blockchain-ul arată că BTC au intrat, nu și dacă au fost cumpărați.</p>`}
+ ${o.top?.length?`<p class="mu" style="margin:14px 0 2px">Alte intrări mari din 24 h</p>`+o.top.map(x=>`<div class="wt" style="padding:5px 0"><b class="m">+${nf(x.net)} BTC</b><div><span class="lnk m" data-a="${esc(x.a)}">${esc(name(x.a)||sh(x.a))}</span></div><span class="mu">${x.share>=.9?'pare mutare internă':'posibilă cumpărare'}</span></div>`).join(''):''}
+ <p class="note">${o.int?'Pare o mutare între portofelele aceluiași proprietar. ':''}Calculat ${new Date(o.at*1e3).toDateString()===new Date().toDateString()?'azi':'pe '+new Date(o.at*1e3).toLocaleDateString('ro-RO',{day:'numeric',month:'short'})} la ${new Date(o.at*1e3).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'})}. „Nouă” înseamnă că adresa nu avea BTC la începutul perioadei. Blockchain-ul arată că BTC au intrat, nu și dacă au fost cumpărați.</p>`}
 $('#dayB').onclick=()=>day(true);
 drawDay({at:1797887700,a:'bc1qe245yv8y64snrvu0sadvdfet6s496utdqzxe7t',net:1937,bal:1937,rp:null,fl:[{f:1937,p:'n'},{f:1937,p:'n'},{f:1937,p:'n'},{f:1937,p:'n'}],top:[{a:'bc1qdd2ya55k24d9kc2ez5h67dwcfsd9mhtjvc7jlh',net:10394,share:1},{a:'bc1qyshz9gm5ss8k9q67szzz093r5t848drngsgj30',net:4978,share:.99},{a:'bc1qp0y5g2w77ac0hvw5j8ehhsfqkda5m6pn4azu4p',net:3354,share:1}]});
 
@@ -436,7 +439,7 @@ function dip(r){if(!PD||!r.E)return null;if(r._dp!==undefined)return r._dp;let w
 function rpl(r,days){if(!r.E||!r.rp)return null;const cut=now()-days*86400;let u=0,b=0,v=0;for(const e of r.E){if(e.t<cut)break;if(e.d>=-DUST)continue;const x=-e.d/SAT,p=pAt(e.t)||S.price;u+=x*(p-r.rp);b+=x;v+=x*p}return{usd:u,btc:b,vin:v}}
 const th=(x,k)=>50+50*Math.tanh(x/k);
 function conv(){const A=W.map(a=>D[a]).filter(r=>r&&r.bal>0),part=i=>{let n=0,b=0;for(const r of A){const f=r.fl[i];if(!f)continue;n+=f.f;b+=Math.max(r.bal-f.f,0)}return b>0?n/b:null},t7=part(1),t30=part(2),ws=cg(1e3,1e9,'supply')||1,o7=cg(1e3,1e9,'supply_delta_1w')/ws,o30=cg(1e3,1e9,'supply_delta_1m')/ws,sc=(a,b)=>a==null&&b==null?null:.4*th(a??b,.01)+.6*th(b??a,.03),st=sc(t7,t30),so_=sc(o7,o30),v=st==null?so_:(st+so_)/2;
- return{v,st,so:so_,lab:v>=65?['Acumulare agresivă','up']:v>=35?['Deținere / HODL','o']:['Distribuție / vânzare','dn']}}
+ return{v,st,so:so_,lab:v>=70?['Acumulare agresivă','up']:v>30?['Deținere / HODL','o']:['Distribuție / vânzare','dn']}}
 function atsV(k){const Wt=[.25,.75,1.5,2],m=CM[k];let p=0,a=0;MG.forEach(([,lo,hi],i)=>{const s=cg(lo,hi,'supply');if(s<1)return;const r=cg(lo,hi,m)/s;p+=Wt[i]*Math.max(r,0);a+=Wt[i]*Math.abs(r)});return a?p/a:.5}
 const atsC=v=>{const A=[245,230,163],B=[75,29,110];return`rgb(${A.map((x,i)=>Math.round(x+(B[i]-x)*v))})`},chip=v=>`<span class="chip" style="background:${atsC(v)};color:${v>.55?'#fff':'#1a1405'}">${nf(v,2)}</span>`;
 const pctl=(A,v)=>{const a=A.filter(x=>x!=null&&isFinite(x));return a.length&&v!=null?a.filter(x=>x<=v).length/a.length*100:null},lastN=A=>{for(let i=A.length-1;i>=0;i--)if(A[i]!=null)return A[i];return null};
@@ -451,7 +454,7 @@ function drawSig(){if(!$('#sgK'))return;const g=SG||{},cv=conv(),a7=atsV(3),a30=
   tile('SOPR 24 h / 7 zile',nf(g.sopr_24h,3)+' / '+nf(g.sopr_1w,3),g.sopr_1w<1?'Se vinde în pierdere: capitulare.':'Se vinde pe profit.',g.sopr_1w<1?'dn':'up',`LTH ${nf(g.lth_sopr_1w,2)} · STH ${nf(g.sth_sopr_1w,2)} · ajustat ${nf(g.adjusted_sopr_1w,2)}`),
   `<div><span>Accumulation Trend Score</span><b class="m">${chip(a7)} ${chip(a30)}</b><span class="m">7 zile · 30 zile</span><em class="${a30>.7?'up':a30<.2?'dn':'mu'}">${a30>.7?'Acumulare susținută de bani mari.':a30<.2?'Balenele vând, cumpără doar cei mici.':'Semnal mixt.'}</em></div>`,
   gauge(cv),
-  tile('Dormancy Flow',nf(dfN),dfP==null?'':dfP<15?'Monedele vechi nu se mișcă. Istoric, semnal de cumpărare.':dfP>85?'Monedele vechi se mișcă mult față de preț.':'Zonă normală.',dfP<15?'up':dfP>85?'dn':'mu',dfP==null?'':`mai mic decât ${nf(100-dfP)}% din istoric`),
+  tile('Dormancy Flow',nf(dfN),dfP==null?'':dfP<15?'Prețul e mic față de valoarea monedelor vechi mutate. Istoric, zonă de cumpărare.':dfP>85?'Prețul e mare față de valoarea monedelor vechi mutate. Istoric, zonă de vârf.':'Zonă normală.',dfP<15?'up':dfP>85?'dn':'mu',dfP==null?'':`mai mic decât ${nf(100-dfP)}% din istoric`),
   tile('NVT Signal',nf(nv,1),nvP==null?'':nvP>80?'Rețea scumpă față de volumul transferat.':nvP<20?'Rețea ieftină față de volumul transferat.':'Zonă normală.',nvP>80?'dn':nvP<20?'up':'mu',nvP==null?'':`percentila ${nf(nvP)} din istoric`),
   tile('Profit minus pierdere realizate, 24 h',sg(net,(net>0?'+':'')+usd(net)),net<0?'Pierderile realizate depășesc profiturile.':'Profiturile depășesc pierderile.',net<0?'dn':'up',`profit ${usd(g.realized_profit_sum_24h)} · pierdere ${usd(g.realized_loss_sum_24h)}`)].join('');
  drawMx();drawGap();drawPs();drawXw();drawSc();drawCp();drawRo();drawWk();drawEr()}
@@ -493,7 +496,7 @@ function drawS2(){const el=$('#s2');if(!el||!H2.t.length)return;const w=el.clien
  el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=g;
  $('#s2T').innerHTML=s2==='cb'?'<span style="color:#f7931a">Preț BTC</span>, <span style="color:#c792ea">preț mediu retail (sub 1 BTC)</span> și <span style="color:#5aa9ff">preț mediu balene (peste 1.000 BTC)</span>':`${nm} <span class="mu">și prețul BTC, estompat</span>`;
  $('#s2S').innerHTML=Object.entries(S2).map(([k,v])=>`<button data-s="${k}" class="${k===s2?'on':''}">${v[0]}</button>`).join('');$('#s2R').innerHTML=[[1,'1A'],[4,'4A'],[15,'Tot']].map(([k,l])=>`<button data-r="${k}" class="${k===s2r?'on':''}">${l}</button>`).join('');
- $('#s2N').textContent={sopr:'Sub 1, monedele mutate sunt vândute în pierdere. O coborâre sub 1 urmată de revenire peste 1 a marcat des finalul unei scăderi.',mvrv:'Prețul împărțit la prețul mediu al rețelei. Sub 1 a fost istoric zonă de acumulare; peste 2,5–3, zonă de risc.',nvt:'Capitalizarea împărțită la media volumului transferat on-chain. Mare: prețul a urcat mai repede decât folosirea rețelei. Mic: se transferă mult față de preț.',df:'Capitalizarea împărțită la valoarea anualizată a monedelor vechi mutate (vechime × preț). Minimele au venit când monedele vechi nu se vindeau.',cb:'Când prețul mediu al retailului urcă spre prețul pieței, intră un val de cumpărători noi.'}[s2]}
+ $('#s2N').textContent={sopr:'Sub 1, monedele mutate sunt vândute în pierdere. O coborâre sub 1 urmată de revenire peste 1 a marcat des finalul unei scăderi.',mvrv:'Prețul împărțit la prețul mediu al rețelei. Sub 1 a fost istoric zonă de acumulare; peste 2,5–3, zonă de risc.',nvt:'Capitalizarea împărțită la media volumului transferat on-chain. Mare: prețul a urcat mai repede decât folosirea rețelei. Mic: se transferă mult față de preț.',df:'Capitalizarea împărțită la valoarea anualizată a monedelor vechi mutate (vechime × preț). Valorile mici au coincis istoric cu zone de cumpărare, iar cele mari cu vârfuri.',cb:'Când prețul mediu al retailului urcă spre prețul pieței, intră un val de cumpărători noi.'}[s2]}
 $('#s2S').onclick=e=>{const k=e.target.dataset.s;if(k){s2=k;drawS2()}};$('#s2R').onclick=e=>{const k=e.target.dataset.r;if(k){s2r=+k;drawS2()}};
 
 /* clasament */
