@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ro" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>BTC Radar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0c0f;--p:#11151a;--p2:#171c23;--l:#232a33;--ink:#e8ebef;--mu:#97a1ae;--o:#f7931a;--g:#2ebd85;--r:#f6465d;--b:#5aa9ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.m,td.n,.v{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--p2);border:1px solid var(--l);border-radius:6px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:var(--o)}button.on{background:var(--o);color:#111;border-color:var(--o);font-weight:600}
+:focus-visible{outline:2px solid var(--o);outline-offset:2px}
+a{color:var(--o);text-decoration:none}a:hover{text-decoration:underline}
+.up{color:var(--g)}.dn{color:var(--r)}.mu{color:var(--mu)}
+h2{font-size:15px;font-weight:600;margin:0}
+.p{background:var(--p);border:1px solid var(--l);border-radius:8px;padding:14px 16px}
+.h{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scroll{overflow-x:auto}#wt td,#wt th{padding-left:5px;padding-right:5px}#wt td:first-child{max-width:340px;min-width:250px;white-space:normal}#wt td{font-size:12.5px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-weight:500;color:var(--mu);text-align:right;padding:7px 8px;border-bottom:1px solid var(--l);white-space:nowrap}
+th[data-k]{cursor:pointer}th[data-k]:hover{color:var(--ink)}th.s{color:var(--o)}
+td{padding:7px 8px;border-bottom:1px solid #1a2028;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}tbody tr:hover{background:#151a21}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:4px;background:#222a34;color:#c8d0da;margin:1px 4px 1px 0;white-space:nowrap}
+.tag.o{background:#3a2710;color:#ffb65c}
+.note{color:var(--mu);font-size:13px;margin:10px 0 0;max-width:95ch}
+main{padding:14px 18px 40px;max-width:1680px;margin:auto}
+section{display:none;gap:14px;scroll-margin-top:200px}#et td:nth-child(2),#et th:nth-child(2){text-align:left}section.on{display:grid}
+.kp em{display:block;font-style:normal;font-size:12.5px;margin-top:4px;line-height:1.35}.kp .o,em.o{color:#ffb65c}
+.gz{position:relative;height:8px;border-radius:4px;margin:9px 0 3px;background:linear-gradient(90deg,var(--r),#ffb65c 50%,var(--g))}.gz i{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;background:#fff;border-radius:2px}
+.chip{display:inline-block;padding:0 8px;border-radius:4px}.sig{margin:0 0 10px;padding:9px 12px;border-radius:6px;background:#0c0f13;border:1px solid var(--l)}.sig b{margin-right:6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:1000px){.g2{grid-template-columns:minmax(0,1fr)}}tr.hl td{background:#2b1c09}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{position:sticky;top:0;z-index:5;background:#0d1014;border-bottom:1px solid var(--l)}
+#stats{display:flex;gap:26px;padding:9px 18px;overflow-x:auto;white-space:nowrap}
+#stats div{display:flex;gap:8px;align-items:baseline}#stats span:first-child{color:var(--mu);font-size:13px}
+#nav{display:flex;gap:6px;padding:0 18px 9px;align-items:center;flex-wrap:wrap}
+#nav b{font-size:17px;margin-right:12px;color:var(--o)}
+#nav button{background:none;border-color:transparent;color:var(--mu)}#nav button.on{background:none;color:var(--ink);border-color:var(--o)}
+#find{margin-left:auto;display:flex;gap:6px;flex:0 1 520px}#find input{flex:1;background:var(--p2);border:1px solid var(--l);border-radius:6px;padding:7px 10px}
+#dot{width:8px;height:8px;border-radius:50%;background:#777;display:inline-block}
+#off{display:none;background:#3a2710;color:#ffd9a8;padding:8px 18px;font-size:13px}
+</style>
+<div id="top">
+  <div id="stats" class="m"></div>
+  <div id="nav"><b>BTC Radar</b>
+    <button data-t="panou">Panou</button><button data-t="semnale">Semnale</button><button data-t="adrese">Adrese urmărite</button><button data-t="entitati">Entități</button><button data-t="distributie">Distribuție</button><button data-t="inactive">Monede inactive</button><button data-t="retea">Rețea</button>
+    <form id="find"><input id="q" placeholder="Lipește orice adresă Bitcoin" autocomplete="off" spellcheck="false" aria-label="Adresă Bitcoin"><button class="on">Analizează</button></form>
+  </div>
+</div>
+<div id="off">Fără date live acum. Vezi cifrele salvate pe 21 decembrie 2026. Deschide fișierul în Chrome, Edge sau Firefox, cu internet, ca să devină live.</div>
+<main>
+<style>
+#panou.on{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+#day{background:linear-gradient(120deg,#2b1c09,#14110d 60%);border-color:#5a3a12}
+#day .big{font-size:44px;line-height:1.05;font-weight:700;color:var(--o);margin:8px 0 2px}
+#day .ad{font-size:14px;overflow-wrap:anywhere}
+.fl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.fl div,.kp div{background:#0c0f13;border:1px solid var(--l);border-radius:6px;padding:8px 10px}
+.fl div>span,.kp div>span{display:block;color:var(--mu);font-size:13px}.fl b{font-size:17px}
+#bar{height:3px;background:#2a2f37;border-radius:2px;margin-top:10px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--o)}
+#wh{max-height:430px;overflow-y:auto}.wt{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid #1a2028;font-size:13px}
+.wt b{color:var(--o)}.wt div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.kp b{font-size:20px}
+svg{display:block;width:100%}svg text{fill:var(--mu);font:12px "JetBrains Mono",monospace}
+.lnk{cursor:pointer;color:var(--ink);border-bottom:1px dotted #4a5563}.lnk:hover{color:var(--o)}
+@media(max-width:1000px){#panou.on{grid-template-columns:minmax(0,1fr)}#find{flex-basis:100%}}
+</style>
+<section id="panou">
+  <div class="p" id="day"><div class="h"><h2>Adresa zilei: cea mai mare acumulare din 24 h</h2><button id="dayB">Recalculează</button></div><div id="dayC" class="mu">Se caută în toate tranzacțiile din ultimele 24 h.</div><div id="bar"><i></i></div></div>
+  <div class="p"><div class="h"><h2>Mișcări mari acum, peste <select id="wmin" aria-label="Prag BTC"><option>100</option><option>250</option><option>500</option><option>1000</option></select> BTC</h2><span id="wn" class="mu"></span></div><div id="wh"><p class="mu">Se așteaptă următorul bloc.</p></div></div>
+  <div class="p" style="grid-column:1/-1"><div class="h"><h2 id="chT">Prețul BTC și acumularea balenelor</h2><div class="row"><span id="chS" class="row"></span><span id="chR" class="row"></span></div></div><svg id="ch" height="340"></svg></div>
+  <div class="p" style="grid-column:1/-1"><div class="h"><h2>Concentrare: cât dețin cele mai mari adrese</h2></div><div class="kp" id="conc"></div><p class="note">Se calculează din toate adresele cu sold. Limitele dintre grupe sunt aproximate. O bursă are multe adrese, deci numărul de proprietari e mai mic.</p></div>
+</section>
+
+<section id="semnale">
+  <div class="p"><div class="h"><h2>Semnale on-chain acum</h2><span class="mu">din tot blockchain-ul, prin Bitview</span></div><div class="kp" id="sgK"></div></div>
+  <div class="p"><div class="h"><h2 id="s2T">Semnale în timp</h2><div class="row"><span id="s2S" class="row"></span><span id="s2R" class="row"></span></div></div><svg id="s2" height="300"></svg><p class="note" id="s2N"></p></div>
+  <div class="g2">
+    <div class="p"><div class="h"><h2>Cine de la cine cumpără: matricea de transferuri</h2></div><div id="mx"></div></div>
+    <div class="p"><div class="h"><h2>Prețul mediu: balene față de retail</h2></div><div id="gp"></div></div>
+    <div class="p"><div class="h"><h2>Cine stă mai bine pe profit</h2></div><div id="ps"></div></div>
+    <div class="p"><div class="h"><h2>Burse față de balene</h2></div><div id="xw"></div></div>
+    <div class="p"><div class="h"><h2>Retrageri în custodie proprie</h2></div><div id="sc"></div></div>
+    <div class="p"><div class="h"><h2>Vânzări în pierdere și cine le preia, 24 h</h2></div><div id="cp"></div></div>
+  </div>
+  <div class="p"><div class="h"><h2>Viteza de rotație pe niveluri de portofel</h2></div><div class="scroll"><table id="ro"><thead></thead><tbody></tbody></table></div><p class="note">Rotația e cât din BTC-ul unui nivel s-a mutat în 30 de zile. Peste 100% e normal la portofelele mari: bursele și custozii mută aceleași monede de mai multe ori, iar restul revenit în tranzacție se numără și el. Contează comparația cu luna obișnuită din ultimul an.</p></div>
+  <div class="p"><div class="h"><h2>Weekend față de zilele lucrătoare</h2></div><div id="wk"></div></div>
+  <div class="p"><div class="h"><h2>Generațiile de investitori: erele de halving</h2></div><div class="scroll"><table id="er"><thead></thead><tbody></tbody></table></div><p class="note" id="erN"></p></div>
+</section>
+
+<section id="adrese">
+  <div class="p"><div class="h"><h2>Ce fac adresele urmărite</h2></div><div class="kp" id="wk2"></div><p class="note">Scorul de convingere combină schimbarea soldurilor din listă pe 7 și 30 de zile cu portofelele de peste 1.000 BTC din tot blockchain-ul. Entitățile nu intră, fiindcă nu au fluxuri live. Profitul realizat și SOPR-ul listei folosesc prețul mediu al fiecărei adrese, deci sunt estimări; ieșirile unei burse sunt retrageri ale clienților, nu vânzări.</p></div>
+  <div class="p"><div class="h"><h2>Adrese urmărite <span id="wc" class="mu"></span></h2><div class="row"><span class="row" id="wf"></span><button id="sm">Smart money: cele mai profitabile</button><button id="exC">Export CSV</button><button id="exJ">Export JSON</button><button id="nt">Pornește notificări</button><button id="rst">Resetează lista</button></div></div>
+  <div class="scroll"><table id="wt"><thead></thead><tbody></tbody></table></div><div class="row" id="pg" style="margin-top:10px"></div>
+  <p class="note">Apasă pe o adresă pentru profil, hartă de conexiuni și etichetă proprie. Lista și etichetele se păstrează în browserul tău. Prețul mediu e prețul BTC din ziua când monedele au ajuns în adresă, deci mutările interne îl schimbă. Procentele 1D–1Y arată cât a crescut sau a scăzut soldul. Clasamentul „Smart money” compară doar adresele din listă. Insigne: 🟢 Acumulator crește pe 7 și pe 30 de zile; 💤 Dormant nu a cheltuit nimic de peste 5 ani; 🎯 Top Entry are prețul mediu în cele mai mici 10% din listă. Dip-Buyer: 50 înseamnă intrări la întâmplare, peste 65 cumpără mai ales la scăderi.</p></div>
+  <div class="p"><div class="h"><h2>Alerte: solduri schimbate</h2><button id="clr">Golește</button></div><div id="al"></div></div>
+</section>
+
+<section id="entitati">
+  <div class="p"><div class="h"><h2>Entități: fonduri, companii, state, burse</h2><div class="row" id="ef"></div></div><div class="scroll"><table id="et"><thead></thead><tbody></tbody></table></div>
+  <p class="note">BTC și prețul mediu vin din rapoarte oficiale și din presă, la data din tabel. Nu sunt live. Live este doar profitul sau pierderea, la prețul de acum. Fluxul zilnic al ETF-urilor nu are o sursă care să poată fi citită din pagină; îl vezi la <a href="https://farside.co.uk/btc/" target="_blank" rel="noopener">Farside</a>.</p></div>
+</section>
+
+<section id="distributie">
+  <div class="p"><div class="h"><h2>Distribuția soldurilor și media pe nivel de portofel</h2></div><div class="scroll"><table id="tt"><thead></thead><tbody></tbody></table></div><p class="note">Media este prețul de la ultima mutare a monedelor. La 10–100 BTC intră și circa 1,07 milioane BTC atribuiți lui Satoshi, care trag media în jos.</p></div>
+  <div class="p"><div class="h"><h2 id="urT">BTC pe intervale de preț</h2></div><svg id="ur" height="300"></svg><div class="kp" id="urK" style="margin-top:12px"></div></div>
+</section>
+
+<section id="inactive">
+  <div class="p"><div class="h"><h2>Adrese mari care nu au cheltuit niciodată</h2></div><div class="scroll"><table id="dt"><thead></thead><tbody></tbody></table></div></div>
+  <div class="p"><div class="h"><h2>BTC după anul ultimei semnături a adresei</h2></div><svg id="dy" height="280"></svg><div class="kp" id="dk" style="margin-top:12px"></div><p class="note">Anul în care adresa a cheltuit ultima dată sau, dacă nu a cheltuit niciodată, anul în care a primit prima dată. Cele de dinainte de 2012 sunt cele mai probabile monede pierdute.</p></div>
+</section>
+
+<section id="retea">
+  <div class="p"><div class="h"><h2>Tipuri de adrese</h2></div><div class="scroll"><table id="yt"><thead></thead><tbody></tbody></table></div></div>
+  <div class="p"><div class="h"><h2>UTXO: monede pe profit și pe pierdere</h2></div><div id="ux"></div></div>
+  <div class="p"><div class="h"><h2>Migrarea tehnologică: tipul adresei după mărimea soldului</h2></div><div class="scroll"><table id="tb"><thead></thead><tbody></tbody></table></div><p class="note" id="tbN"></p></div>
+</section>
+
+<style>
+#dlg{position:fixed;inset:0 0 0 auto;width:min(860px,100%);background:#0d1014;border-left:1px solid var(--l);z-index:9;overflow-y:auto;padding:18px 20px;display:none;box-shadow:-20px 0 60px #000a}
+#dlg.on{display:block}#dlg h3{font-size:14px;margin:18px 0 8px}
+#dlg .t{font-size:16px;overflow-wrap:anywhere;margin:6px 0 10px}
+#story{background:#1c1610;border:1px solid #4a3414;border-radius:8px;padding:12px 14px;line-height:1.6}
+#toast{position:fixed;left:18px;bottom:18px;z-index:20;display:grid;gap:8px}#toast div{background:#2b1c09;border:1px solid var(--o);border-radius:8px;padding:10px 14px;max-width:420px}
+footer{color:var(--mu);font-size:13px;margin-top:18px}
+</style>
+<footer>Date live: <a href="https://bitview.space" target="_blank" rel="noopener">Bitview (bitview.space)</a>, CC BY 4.0. Fiecare adresă are link spre bitinfocharts, unde bifezi tu verificarea. Pagina e informativă, nu o recomandare de investiții.</footer>
+</main>
+<aside id="dlg" aria-label="Profil adresă"></aside>
+<div id="toast" role="status"></div>
+<script>
+{
+const API='https://bitview.space',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(x,d=0)=>x==null||!isFinite(x)?'–':x.toLocaleString('ro-RO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=x=>x==null||!isFinite(x)?'–':(x<0?'−':'')+(a=>a>=1e12?nf(a/1e12,2)+' T$':a>=1e9?nf(a/1e9,2)+' mld. $':a>=1e6?nf(a/1e6,1)+' mil. $':nf(a,a<10?2:0)+' $')(Math.abs(x));
+const btc=x=>x==null||!isFinite(x)?'–':nf(x,Math.abs(x)>=1000?0:Math.abs(x)>=1?2:Math.abs(x)>=1e-4?4:x?8:0);
+const pc=(x,d=1)=>x==null||!isFinite(x)?'–':(x>0?'+':x<0?'−':'')+nf(Math.abs(x),d)+'%';
+const pr=x=>x?(x<.01?'sub 0,01':nf(x,x<100?2:0))+' $':'–',pp=p=>p>=1000?'de '+nf(p/100+1)+' ori':pc(p);
+const cl=x=>x>0?'up':x<0?'dn':'mu',sg=(x,t)=>`<span class="${cl(x)}">${t}</span>`;
+const dt=t=>t?new Date(t*1e3).toLocaleDateString('ro-RO',{day:'numeric',month:'short',year:'numeric'}):'–';
+const sh=a=>a.length>20?a.slice(0,8)+'…'+a.slice(-6):a,now=()=>Date.now()/1e3|0;
+const ls={g(k,d){try{return JSON.parse(localStorage.getItem('btcr_'+k))??d}catch{return d}},s(k,v){try{localStorage.setItem('btcr_'+k,JSON.stringify(v))}catch{}}};
+
+/* cereri: cel mult 6 deodata, ca sa nu incarcam serverul gratuit */
+let act=0;const wait=[];
+async function q(u,text){
+  if(act>=6)await new Promise(r=>wait.push(r));act++;
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);const r=await fetch(API+u,{signal:c.signal});clearTimeout(t);
+    if(!r.ok)throw Error(r.status);live(true);return text?await r.text():await r.json()}
+  finally{act--;wait.shift()?.()}
+}
+const pool=async(list,n,f)=>{const L=[...list];await Promise.all(Array.from({length:n},async()=>{while(L.length){try{await f(L.shift())}catch{}}}))};
+let isLive=false;function live(v){if(v===isLive)return;isLive=v;$('#off').style.display=v?'none':'block';top_()}
+
+/* cifre salvate 21 dec 2026, folosite pana vin cele live */
+const S={price:44687,p24:46400,mcap:899465733293,hash:877e18,diff:134676186573114,adj:-3.64,left:689,fee:[3.716,2.868,1.937],height:981103,sup:20128220,rp:49754,utxo:161016163,prof:8049062,loss:12079157,pat:1067552};
+let T=[[1e-8,1e-3,32230828,5808],[1e-3,1e-2,12143052,44691,43810,-136],[1e-2,.1,8311294,279732,47994,732],[.1,1,3516453,1073487,47817,3095],[1,10,828638,2056757,48767,5026],[10,100,130329,4206019,27261,-13796],[100,1e3,18365,5119785,61253,-97014],[1e3,1e4,1889,4155916,56953,-24257],[1e4,1e5,96,2785486,50803,458716],[1e5,1e9,3,397860,74708,-319320]].map(r=>({lo:r[0],hi:r[1],n:r[2],s:r[3],rp:r[4],d:r[5]}));
+let CONC={10:4.86,100:15.86,1000:30.62},TY=[['p2pk',37215,1694119],['p2pkh',20773235,4209518],['p2sh',5898068,2882628],['p2wpkh',24058678,9241128],['p2wsh',1248728,1928911],['p2tr',5165799,169238]];
+let YR=[[2009,21255,1074022],[2010,17117,736586],[2011,394213,381459],[2012,302136,197620],[2013,740938,440280],[2014,811480,267620],[2015,1448198,161789],[2016,2374426,271744],[2017,3887944,664805],[2018,2554142,456259],[2019,3036023,444149],[2020,3144280,491738],[2021,4730962,710744],[2022,4126410,719631],[2023,5152112,562483],[2024,6785100,1264080],[2025,7456700,3622712],[2026,10198287,7657821]];
+let UR=[4201107,840809,410910,519553,264056,419492,185648,374908,985604,2600239,324322,439077,1219815,763822,418485,870132,1687499,505841,646977,450928,423057,611160,480420,363402,119574,1384].map((s,i)=>[i*5000,s]);
+const num=s=>s.split(' ').map(Number),mo=i=>Date.UTC(2020,i,28)/1e3;
+let H={t:num('9.3 8.6 6.4 8.7 9.4 9.1 11.3 11.6 10.7 13.8 19.5 29 33.1 45.3 58.9 57.1 37.1 34.7 41.7 47 43.7 61.5 57.4 46.3 38.5 43.2 45.7 37.7 31.8 19 23.3 20 19.4 20.4 17.1 16.5 23.1 23.2 28.5 29.4 27.2 30.5 29.2 26 26.9 34.6 37.6 42.3 42.6 61.4 70.9 60.4 67.5 62.7 64.6 58.9 63.4 70.2 96.6 93.4 102.2 84.1 82.3 94.4 104.7 107.2 116.1 108.6 113.7 109.7 90.9 87.3 78.5 66.9 68.3 76.1 73.8 58.4 63 78.5 83.3 77.6 59.5 44.7')};
+H={price:H.t.map(x=>x*1e3),t:H.t.map((_,i)=>mo(i)),rp:num('5.7 5.8 5.5 5.6 5.7 5.8 5.9 6.2 6.2 6.5 7.4 9.2 11.9 15 17.4 19.5 19.8 19.4 19.9 20.7 21.1 23 24.5 24.5 23.9 24.1 24.5 24.5 23.7 22.3 21.8 21.6 21.2 21.1 20.2 19.8 19.8 19.8 19.7 19.9 20.2 20.3 20.3 20.3 20.3 20.6 21.1 21.9 22.8 24.2 27.9 28.8 30 30.7 31.3 31.5 31.9 33 37 41 42.7 43.4 43.7 44.5 46.6 48.1 51.3 52.7 53.9 55.9 56.4 56.1 55.8 54.5 54.1 54.1 54 53.1 52.8 53 53.6 54 52.9 49.8').map(x=>x*1e3),wh:num('766 766 775 771 776 778 783 788 791 789 790 791 803 794 778 784 787 792 793 793 793 791 789 791 801 806 803 807 805 798 791 789 789 791 770 755 758 759 758 762 759 760 762 763 762 766 766 766 784 787 787 790 793 792 790 782 784 775 769 757 748 741 747 744 739 733 723 722 713 704 710 712 719 719 716 712 716 719 722 720 720 717 723 734').map(x=>x*1e4)};
+
+const SN={"co":[[0.008,4.03,0,0,0,540559,37,0,0,0,0],[0.062,21,0,0,0,219418,1,0,0,0,0],[30,1528754,0.007,0.006,0.135,5060849,24001,1.503,17,20,168],[507,19892652,0.054,-0.909,-0.133,12412917,32446,37,435,644,4790],[5271,230137568,-2.798,-1.047,-3.958,13998033,-64338,2113,27528,8678,149630],[44674,1955989651,-11,29,-159,12137041,12467,20360,227623,138855,1457342],[279726,13419234119,98,171,710,8310877,19185,86800,882671,1083495,6905459],[1073728,51318929787,508,1354,2795,3516958,14744,385699,3649263,6309972,29125010],[2056905,100239111566,176,-140,4472,828661,2293,1066014,9284331,13196896,87638892],[4205927,114578364482,435,2832,-12610,130311,82,2927473,29942099,20436519,155184690],[5127646,312321304504,8536,15921,-91045,18446,270,9881717,83234187,56348513,1664887381],[4152825,236474457754,-5989,-25506,-16688,1880,-54,12599882,123880296,448924238,655280422],[2780571,141116963784,-3416,8133,436233,95,9,7445333,58591755,19766405,117292087],[397860,29723491425,0,0,-310821,3,-1,333250,1825344,0,0]],"sg":{"mvrv":0.89865,"mvrv_z":-0.1632,"sopr_24h":0.9491,"sopr_1w":0.93716,"adjusted_sopr_1w":0.88093,"lth_sopr_1w":0.65333,"sth_sopr_1w":0.96305,"nvt":22.431,"nvt_signal":12.715,"dormancy_1w":54.175,"realized_profit_sum_24h":566210000,"realized_loss_sum_24h":2717900000,"transfer_volume_in_loss_sum_24h":513790,"transfer_volume_in_profit_sum_24h":375740},"he":[[2374907,2,26689,39708,-26689],[1104518,356,16621,54083,-16621],[1839799,6697,125181,339582,-125181],[2882400,35252,621030,1437285,-621030],[11926725,74377,33959193,309674953,802395]],"ty1":[-24201,-613749,-1239461,1351176,709003,-19649],"tb":{"p2pk":[144,1683928,6813,3233],"p2pkh":[294433,1247878,1050098,1608593],"p2sh":[222660,853414,973395,832931],"p2wpkh":[829057,2117626,2587763,3712491],"p2wsh":[34932,285415,468416,1142580],"p2tr":[22710,74570,41160,31429]},"we":{"s":[49885,41664],"l":[1063071,789391],"ls":[31664,518289]},"hs":{"t0":1326067200,"st":2419200,"price":[7,6,5,5,5,5,7,9,10,12,11,12,13,14,24,45,165,117,123,90,93,113,123,167,480,862,844,687,640,457,438,627,600,592,508,400,389,390,358,270,224,276,259,240,229,249,292,229,230,263,323,437,447,376,407,417,453,524,625,662,577,609,639,700,768,910,1011,1266,1086,1347,2510,2501,2771,4121,3711,5678,6205,15277,16334,8300,11460,6804,9406,7333,6159,7412,6497,6476,6236,6333,3582,4056,3426,3801,4108,5130,8695,10788,10581,10352,10313,8275,9040,7515,7332,9358,8526,5897,7648,9022,9304,9199,11886,10336,11353,15480,19290,33425,33077,45330,55581,48503,34352,35534,31635,47068,46206,54917,63032,49175,47309,37996,37596,46734,39447,30219,20465,20893,24270,21633,19429,21085,17133,16595,23725,23463,28024,27548,26790,26315,30229,29215,25751,27872,34892,39848,42299,41766,51844,67027,64945,66138,66786,60968,58864,54891,62602,68574,97426,93354,103519,95643,85395,85060,105819,105208,118798,118894,111045,123155,109877,90943,87610,86151,67589,68246,74095,77710,65365,63820,64785,80259,86246,77666,59191,44709],"mvrv":[1.39,1.097,1.005,0.98,1.042,1.085,1.32,1.67,1.752,1.855,1.668,1.679,1.808,1.801,2.575,3.378,5.197,2.539,2.465,1.779,1.857,2.161,2.165,2.717,4.732,3.375,2.943,2.195,1.966,1.406,1.351,1.89,1.728,1.667,1.424,1.138,1.141,1.156,1.097,0.858,0.737,0.922,0.874,0.824,0.797,0.871,1.021,0.812,0.829,0.953,1.125,1.484,1.474,1.25,1.325,1.347,1.431,1.617,1.762,1.815,1.579,1.644,1.698,1.799,1.886,2.042,2.188,2.523,2.062,2.397,3.454,2.818,2.887,2.929,2.283,3.072,2.624,4.077,3.115,1.587,2.133,1.306,1.794,1.382,1.188,1.456,1.284,1.283,1.25,1.283,0.767,0.896,0.777,0.874,0.951,1.173,1.893,2.219,2.001,1.862,1.807,1.464,1.59,1.34,1.319,1.651,1.471,1.065,1.389,1.582,1.609,1.577,1.948,1.669,1.809,2.276,2.546,3.473,2.777,3.015,3.247,2.53,1.736,1.804,1.636,2.329,2.211,2.534,2.685,2.012,1.933,1.591,1.563,1.916,1.605,1.27,0.905,0.952,1.115,1.006,0.916,0.999,0.851,0.84,1.2,1.182,1.405,1.384,1.332,1.305,1.482,1.435,1.272,1.373,1.688,1.887,1.929,1.842,2.198,2.455,2.276,2.27,2.192,1.981,1.878,1.747,1.963,2.072,2.631,2.292,2.435,2.203,1.959,1.942,2.322,2.223,2.402,2.304,2.097,2.263,1.964,1.613,1.561,1.54,1.236,1.256,1.368,1.433,1.223,1.204,1.229,1.51,1.606,1.438,1.117,0.899],"nvt":[16.1,12.2,18.6,15.1,11.7,6.7,5.4,6,4.8,1.9,1.8,1.9,3.9,7,10.6,15.3,25,10.4,10,8.3,14.4,18.1,17.6,21.1,35.3,17.7,13.6,10.1,14.8,12.4,13.8,20.6,22.2,21.7,18.7,17,17.1,16.8,15.1,11.2,9.6,13.8,14.1,14.4,13.4,13.9,14.4,10.5,10.6,12.1,9.5,9.1,6.8,3.2,2.9,3.1,4.8,6.1,7.8,7.9,6.4,7.6,8.2,7.8,8.5,9.2,10.6,10.8,7.1,7.6,10.2,7.8,7.3,8.7,7.3,10.8,9.3,14.7,10.3,4.8,7.8,7.1,14.6,12.8,11.4,14.9,15.5,17.4,17.4,19.1,11.3,14.3,13,13.4,13.9,14.1,22.1,19.7,13.5,11.5,9.1,9.1,11.5,15.5,16.7,22.2,19.6,13.4,18,21.7,21.5,19.4,22.9,12.9,10.2,10.3,11.1,16.6,12.4,12.3,12.7,10.1,6.9,7.9,8,12.5,8.2,6.6,5.9,3.9,4.1,3.5,4.2,5.3,4.2,3.1,2.3,3,5.5,4.9,5.5,7,7.3,10.6,19.4,28,29.1,24.5,22.5,20.6,23.7,23,21.4,25.2,30,31.3,28.6,24.9,27.7,27.2,23.4,23.4,26.6,27,25.1,24,26.1,29.9,35,29.6,28.6,28.1,27.2,30,36.7,36.3,38.3,35,32.1,32.6,28.5,22,22,23.6,20.6,22.3,26.3,29.3,24.4,23.7,25.5,29.5,26.8,22.1,16.2,12.7],"sopr":[1.0459,0.9928,0.9977,0.9959,0.9948,0.9984,1.0019,1.0063,1.0014,1.0009,1.0019,1.004,1.0044,1.0069,1.0149,1.0449,1.0667,1.0041,1.0175,0.9943,1.0018,1.0098,1.0156,1.0268,1.0523,1.0245,1.0288,1.0355,1.0424,0.9795,0.9921,1.0247,1.0083,1.0067,0.9947,0.9794,0.9971,1.0056,0.9796,0.9838,0.9878,0.9929,0.9874,0.9971,0.9868,0.9982,0.9998,0.9895,0.9966,0.9999,0.9969,1.0056,1.0096,0.9982,1.001,1.0015,1.0034,1.006,1.0018,1.0027,1.0012,1.0021,1.0031,1.0037,1.0064,1.0143,1.0085,1.0103,1.0043,1.009,1.0233,1.0094,1.0139,1.0258,0.9989,1.0255,1.0203,1.0414,1.0185,0.9835,1.0131,0.9796,1.0065,0.9936,0.9912,1.0057,0.9929,0.991,0.9878,0.9992,0.9703,0.9854,0.9901,0.9956,0.9972,0.9994,1.0126,1.0124,1.0048,1.0033,1.0078,0.9984,0.9952,0.9949,0.9949,1.0109,0.998,0.9972,1.0026,1.0066,1.006,1.0025,1.0098,0.9994,1.0029,1.0193,1.0162,1.0457,1.0125,1.0164,1.0162,1.0102,0.9894,1.0003,1.0003,1.0068,1.0007,1.0055,1.0052,0.9996,0.9997,0.9972,0.9987,1.0035,1.0004,0.9954,0.991,0.9927,0.9997,0.9983,0.9972,1,0.9834,0.9756,1.0007,1.0005,1.0098,1.004,1.0035,0.9994,1.0035,1.0017,0.9966,1.0027,1.0125,1.0091,1.017,1.0071,1.0167,1.0248,1.0064,1.0133,1.0096,1.0025,0.9991,0.9969,1.0011,1.0152,1.0262,1.0328,1.0248,1.0054,1.004,0.9955,1.0205,1.0146,1.0279,1.0108,1.0105,1.0203,1.0144,1.001,0.9961,0.9859,0.9894,0.9985,1.0017,1.0003,0.9913,0.9954,0.9967,1.0045,1.0053,0.9981,0.9885,0.9372],"df":[null,null,null,null,null,null,null,null,null,null,null,null,null,19979,29258,34719,54413,23514,18415,10897,10181,10772,10181,12053,21410,23363,15261,8722,6484,4367,4044,5584,4909,4567,3688,2782,2650,2755,2698,2271,2275,3360,3356,3266,3348,4257,5608,5148,6019,7644,9611,14576,15352,13286,15361,16141,17775,19397,20223,20716,17678,17730,17932,19145,17373,17430,17550,19342,14880,17077,25876,20564,20170,18305,13407,16247,13685,25895,19616,8464,10188,5744,7346,5333,4459,5211,4612,4411,4278,4447,2450,3246,2914,3604,4055,5362,9169,10657,9849,8519,8371,6595,6703,5937,5557,6914,5657,3748,4813,5678,5842,5837,7757,7039,7912,10751,12218,16696,13904,16291,16138,11548,7482,7432,6419,9336,9041,10589,11880,9268,9494,8275,8930,12840,13357,11832,8554,9488,12122,11306,10584,12437,9902,9284,11733,11486,12684,10669,9322,8503,8663,7500,6265,6333,7251,7789,7104,6044,6705,6510,5597,5338,4188,3551,3215,2908,3223,3277,4031,3348,3458,3049,2804,2738,3160,3202,2953,2790,2428,2549,2173,1761,1783,1808,1461,1507,1689,1871,1661,2030,2217,3028,3542,3525,3228,2160],"rr":[9,9,8,8,8,8,8,8,9,9,9,10,10,10,12,17,44,66,74,72,71,75,82,88,161,448,477,511,486,462,449,458,468,477,468,453,431,421,413,394,371,366,357,343,338,335,341,332,321,321,338,360,388,366,381,378,390,400,456,474,473,482,493,519,549,601,636,708,719,788,1115,1308,1358,1771,2072,2421,3290,5683,8329,7254,7146,6880,6816,6752,6559,6469,6414,6333,6265,6208,5901,5713,5548,5455,5393,5480,5768,6086,6558,6727,6764,6721,6677,6597,6550,6663,6763,6554,6563,6781,6880,6934,7204,7311,7410,7843,8615,10199,12694,16048,18574,20744,21122,20400,20287,20974,21830,22502,24151,25222,25354,25071,25258,25620,25977,25605,24976,24381,24192,23869,23573,23364,22491,22156,22137,22177,22289,22497,22615,22603,22826,22906,22874,22894,23176,23701,24447,24848,25484,27604,28802,29294,29957,30177,30744,30982,31362,31906,34244,36170,37728,38855,39355,39745,40730,41916,43018,44504,45515,46444,47432,47649,47881,48223,47974,47882,47871,48089,47981,47882,47507,47776,48228,48731,48540,47702],"wr":[6,6,6,6,6,6,6,6,7,7,7,8,8,8,10,14,31,50,55,56,56,59,63,68,106,281,322,355,371,374,376,387,411,420,423,416,402,399,379,364,352,346,342,337,332,330,330,327,321,319,332,339,349,345,351,355,361,371,402,412,412,416,419,429,448,485,499,533,571,600,744,914,968,1490,1690,1890,2426,3610,5320,5513,5827,5659,5743,5920,5816,5650,5609,5567,5490,5402,5132,4974,4789,4733,4716,4759,4968,5247,5746,6149,6394,6350,6383,6334,6254,6367,6533,6203,6110,6372,6460,6532,6897,7021,7095,7792,8689,11575,14499,17773,19429,22372,22906,22915,22286,23709,24539,25293,27555,28779,28728,27875,27968,28425,28735,27636,25739,24722,24476,24211,23853,23798,22331,21946,21976,22114,22197,21739,22151,22281,22588,22402,22190,22269,22786,23328,24374,25674,27064,32428,34167,34976,37185,37312,37686,37537,38129,39644,44347,47735,49430,49999,50214,50068,51908,53839,56785,59091,60440,61378,63314,64927,64404,64102,62276,61612,61522,61312,60335,59854,59480,59876,60545,60792,59270,55559]}};
+
+/* etichete publice */
+const K={
+bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97:'Bitfinex, portofel rece',
+bc1ql49ydapnjafl5t2cp9zqpjwe6pdgmxy98859v2:'Robinhood, portofel rece',
+bc1qjasf9z3h7w3jspkhtgatgpyvvzgpa2wwd2lr0eh5tx44reyn2k7sfc27a4:'Tether, rezervă BTC',
+bc1qazcm763858nkj2dj986etajv6wquslv8uxwczt:'Guvernul SUA (recuperat, hack Bitfinex)',
+bc1qa5wkgaew2dkv56kfvj49j0av5nml45x9ek9hz6:'Guvernul SUA (Silk Road)',
+bc1q7ewnfamtc268k9zejj532mk4w9hq5v3r99e42j:'Balenă nouă 1, retras de pe Binance',
+bc1q4k82vaj62xvd8cr89rq4klf53sk8ljrtsr8zp4:'Balenă nouă 2, retras de pe Binance',
+bc1qxwpzneznjkyenrzevrd0uj4mzcvh03scmrz0m5:'Balenă nouă 3',
+bc1qvea3e99cfkylusfgdwdu0trmqx0wx9jv04hgr4:'Balenă, retrageri Binance din decembrie',
+'39ar1t39jDKT8Rahf7q9ucNEmanVSRdG9Z':'Trump Media (din lista ta)',
+bc1qhd3nwhxd9t8zk6hza2j5pvymqd9a7rwjttgxql:'Din lista ta, nu e fondul Franklin',
+'1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF':'Hackerul Mt. Gox, 2011',
+'34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo':'Binance, portofel rece vechi','3M219KR5vEneNb47ewrPfWyb5jQ2DjxRP6':'Binance, portofel rece vechi'};
+const DORM=['1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF','12tkqA9xSoowkzoERHMWNKsTey55YEBqkv','1PeizMg76Cf96nUQrYg8xuoZWLQozU5zGW','1F34duy2eeMz5mSrvFepVzy7Y1rBsnAyWC','1Ki3WTEEqTLPNsN5cGTsMkL2sJ4m5mdCXT','198aMn6ZYAczwrE5NvNTUMyJ5qkfy4g3Hi'],DS=[79957,28151,19414,10771,10000,8000];
+const DEF=Object.keys(K).filter(a=>!/^(34xp|3M21)/.test(a)).concat(DORM.slice(1));
+let W=ls.g('watch',DEF),LB=ls.g('labels',{}),AL=ls.g('alerts',[]),BAL=ls.g('bal',{}),D={};
+const name=a=>LB[a]||K[a]||'';
+
+/* bara de sus */
+function top_(){const c=(S.price/S.p24-1)*100;$('#stats').innerHTML=[['BTC',`<b>${nf(S.price)} $</b> ${sg(c,pc(c,2))}`],['Capitalizare',usd(S.mcap)],['Hashrate',nf(S.hash/1e18)+' EH/s'],['Dificultate',nf(S.diff/1e12,1)+' T '+sg(S.adj,pc(S.adj,1)+' în '+S.left+' blocuri')],['Comision',`${nf(S.fee[0],1)} rapid, ${nf(S.fee[2],1)} lent sat/vB`],['Bloc',nf(S.height)],[`<i id="dot" style="background:${isLive?'var(--g)':'#777'}"></i>`,isLive?'live':'salvat']].map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')}
+async function loadTop(){
+  try{const p=await q('/api/v1/prices');S.price=p.USD;S.t=p.time}catch{}
+  await Promise.allSettled([
+   q('/api/v1/historical-price?timestamp='+(now()-86400)).then(h=>S.p24=h.prices[0].USD),
+   q('/api/v1/fees/precise').then(f=>S.fee=[f.fastestFee,f.halfHourFee,f.hourFee]),
+   q('/api/v1/difficulty-adjustment').then(d=>{S.adj=d.difficultyChange;S.left=d.remainingBlocks}),
+   q('/api/v1/mining/hashrate/3d').then(h=>{S.hash=h.currentHashrate;S.diff=h.currentDifficulty}),
+   q('/api/blocks/tip/height',1).then(h=>S.height=+h),
+   q('/api/series/bulk?series=circulating_supply,realized_price,utxo_count,supply_in_profit,supply_in_loss,patoshi_supply&index=day1&start=-1').then(a=>{[S.sup,S.rp,S.utxo,S.prof,S.loss,S.pat]=a.map(x=>x.data.at(-1))})]);
+  S.mcap=S.price*S.sup;top_();drawEnt();drawTiers();drawUx();drawDorm();drawW()
+}
+
+/* distributie, concentrare, tipuri, vechime */
+async function loadDist(){
+  const b=await q('/api/address/breakdown'),E=b.edges,C=E.map(()=>0),Z=E.map(()=>0),y={},ty={};
+  for(const g of b.groups){g.bins.bin.forEach((k,i)=>{C[k]+=g.bins.count[i];Z[k]+=g.bins.supply[i]});
+    (y[g.last_signed_year]??=[0,0])[0]+=g.count;y[g.last_signed_year][1]+=g.supply;(ty[g.type]??=[0,0])[0]+=g.count;ty[g.type][1]+=g.supply}
+  T.forEach(t=>{t.n=0;t.s=0});E.forEach((e,k)=>{const t=T.findLast(t=>e>=t.lo*.9999999);if(t){t.n+=C[k];t.s+=Z[k]}});
+  for(const N of[10,100,1000]){let c=0,s=0;for(let k=E.length-1;k>=0&&c<N;k--){if(!C[k])continue;const f=Math.min(1,(N-c)/C[k]);s+=Z[k]*f;c+=C[k]*f}CONC[N]=s/S.sup*100}
+  YR=Object.entries(y).map(([a,v])=>[+a,...v]);TY=TY.map(t=>[t[0],...(ty[t[0]]||[0,0])]);
+  DB={E,C};TBX={};for(const g of b.groups){const w=TBX[g.type]??=[0,0,0,0];g.bins.bin.forEach((k,i)=>{const e=E[k];w[e<.9999999?0:e<99.99999?1:e<999.9999?2:3]+=g.bins.supply[i]})}
+  drawConc();drawTypes();drawYears();drawTB();await loadCoh();drawTiers();drawSig()
+}
+const lb=t=>t.lo<1e-3?'sub 0,001':t.hi>=1e9?'peste 100.000':[t.lo,t.hi].map(x=>x.toLocaleString('ro-RO',{maximumFractionDigits:3})).join('–');
+function drawTiers(){const N=T.reduce((a,t)=>a+t.n,0);head('#tt',['Sold (BTC)','Adrese','% adrese','BTC','% din total','Valoare','Preț mediu','MVRV','Prețul de acum față de medie','BTC în 30 de zile']);
+ $('#tt tbody').innerHTML=T.map(t=>{const d=t.rp?(S.price/t.rp-1)*100:null;return`<tr><td class="m">${lb(t)}</td>${[nf(t.n),(t.n/N<1e-6?'sub 0,0001':nf(t.n/N*100,t.n/N<.001?4:2))+'%',nf(t.s),nf(t.s/S.sup*100,2)+'%',usd(t.s*S.price),t.rp?nf(t.rp)+' $':'–',t.rp?nf(S.price/t.rp,2):'–',d==null?'–':sg(d,pc(d)),t.d==null?'–':sg(t.d,(t.d>0?'+':'−')+nf(Math.abs(t.d)))].map(x=>`<td class="n">${x}</td>`).join('')}</tr>`}).join('')}
+function drawConc(){$('#conc').innerHTML=[10,100,1000].map(n=>`<div><span>Top ${nf(n)} adrese</span><b class="m">${nf(CONC[n],1)}%</b> <span class="m">${nf(CONC[n]/100*S.sup)} BTC</span></div>`).join('')+`<div><span>Adrese cu sold</span><b class="m">${nf(T.reduce((a,t)=>a+t.n,0)/1e6,1)} mil.</b></div><div><span>Adrese cu 1 BTC sau mai mult</span><b class="m">${nf(T.filter(t=>t.lo>=1).reduce((a,t)=>a+t.n,0))}</b></div>`}
+function drawTypes(){const I={p2pk:['Cheie publică (P2PK)','era Satoshi'],p2pkh:['Legacy','1…'],p2sh:['P2SH','3…'],p2wpkh:['Native SegWit','bc1q… scurtă'],p2wsh:['SegWit script','bc1q… lungă'],p2tr:['Taproot','bc1p…']},m=Math.max(...TY.map(t=>t[2]));head('#yt',['Tip','Începe cu','Adrese','BTC','% din total','']);
+ $('#yt tbody').innerHTML=TY.map(t=>`<tr><td>${I[t[0]][0]}</td><td class="m mu">${I[t[0]][1]}</td><td class="n">${nf(t[1])}</td><td class="n">${nf(t[2])}</td><td class="n">${nf(t[2]/S.sup*100,1)}%</td><td style="width:34%"><div style="height:12px;border-radius:3px;background:var(--o);width:${t[2]/m*100}%"></div></td></tr>`).join('')}
+function drawUx(){const a=S.prof/(S.prof+S.loss)*100;$('#ux').innerHTML=`<div style="display:flex;height:34px;border-radius:6px;overflow:hidden;color:#08110d;font-weight:600"><div style="width:${a}%;background:var(--g);padding:6px 10px">${nf(a,1)}% pe profit</div><div style="flex:1;background:var(--r);padding:6px 10px;text-align:right">${nf(100-a,1)}% pe pierdere</div></div><div class="kp" style="margin-top:12px"><div><span>Total UTXO</span><b class="m">${nf(S.utxo/1e6,1)} mil.</b></div><div><span>BTC pe profit</span><b class="m up">${nf(S.prof)}</b></div><div><span>BTC pe pierdere</span><b class="m dn">${nf(S.loss)}</b></div><div><span>Prețul mediu al rețelei</span><b class="m">${nf(S.rp)} $</b></div></div><p class="note">Procentele sunt din BTC, nu din numărul de UTXO-uri. Se compară prețul de la ultima mutare cu prețul de acum.</p>`}
+const head=(s,a)=>$(s+' thead').innerHTML='<tr>'+a.map(x=>`<th>${x}</th>`).join('')+'</tr>';
+
+/* grafice cu bare */
+function bars(id,D,o){const el=$(id),w=el.clientWidth||900,h=+el.getAttribute('height'),L=58,B=28,m=Math.max(...D.map(d=>d.v)),bw=(w-L-8)/D.length;let g='';
+ for(let i=0;i<=4;i++){const y=14+(h-B-14)*(1-i/4);g+=`<line x1="${L}" x2="${w}" y1="${y}" y2="${y}" stroke="#1d242d"/><text x="${L-8}" y="${y+4}" text-anchor="end">${nf(m*i/4/1e6,m>4e6?0:1)} M</text>`}
+ const every=Math.ceil(46/bw);D.forEach((d,i)=>{const bh=(h-B-14)*d.v/m;g+=`<rect x="${L+i*bw+1}" y="${h-B-bh}" width="${Math.max(1,bw-2)}" height="${bh}" fill="${d.c}" rx="2"><title>${esc(d.t)}</title></rect>`;if(i%every===0)g+=`<text x="${L+i*bw+bw/2}" y="${h-9}" text-anchor="middle">${d.l}</text>`});
+ if(o?.x!=null){const x=L+o.x*bw;g+=`<line x1="${x}" x2="${x}" y1="6" y2="${h-B}" stroke="#fff" stroke-dasharray="4 4"/><text x="${x+7}" y="16" style="fill:#fff">${o.l}</text>`}
+ el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=g}
+async function loadUrpd(){const u=await q('/api/urpd/all?agg=lin1000'),o={};u.buckets.price.forEach((p,i)=>{const k=Math.floor(p/5000)*5000;o[k]=(o[k]||0)+u.buckets.supply[i]});UR=Object.entries(o).map(([a,b])=>[+a,b]);drawUr()}
+function drawUr(){const t=UR.reduce((a,x)=>a+x[1],0),b=UR.filter(x=>x[0]<40000).reduce((a,x)=>a+x[1],0),z=UR.filter(x=>x[0]>=30000&&x[0]<40000).reduce((a,x)=>a+x[1],0);
+ bars('#ur',UR.map(([p,s])=>({v:s,l:p/1000+'k',c:p<40000?'var(--o)':'#45505e',t:`${p/1000}–${p/1000+5}k $: ${nf(s)} BTC (${nf(s/t*100,1)}%)`})),{x:S.price/5000,l:'preț acum'});
+ $('#urT').textContent=`BTC pe intervale de preț: ${nf(b/t*100,1)}% sunt sub 40.000 $`;$('#urK').innerHTML=[['Sub 40.000 $',nf(b)+' BTC'],['Între 30.000 și 40.000 $',nf(z)+' BTC'],['Peste 40.000 $',nf(t-b)+' BTC'],['Până la 40.000 $',pc((40000/S.price-1)*100)]].map(x=>`<div><span>${x[0]}</span><b class="m">${x[1]}</b></div>`).join('')}
+function drawYears(){bars('#dy',YR.map(([y,n,s])=>({v:s,l:y,c:y<2012?'var(--r)':y<2022?'var(--o)':'#45505e',t:`${y}: ${nf(s)} BTC în ${nf(n)} adrese`})));const Y=new Date().getFullYear(),f=k=>YR.filter(x=>x[0]<=Y-k).reduce((a,x)=>a+x[2],0);
+ $('#dk').innerHTML=[['Nemișcate de circa 5 ani',f(5)],['Nemișcate de circa 10 ani',f(10)],['Nemișcate de circa 15 ani',f(15)],['Atribuite lui Satoshi',S.pat]].map(x=>`<div><span>${x[0]}</span><b class="m">${nf(x[1])}</b> <span class="m">${nf(x[1]/S.sup*100,1)}% din total</span></div>`).join('')}
+
+/* graficul principal */
+const SER={wh:['Balene cu peste 1.000 BTC','#5aa9ff',x=>nf(x/1e6,2)+' M'],mid:['Portofele 100–1.000 BTC','#2ebd85',x=>nf(x/1e6,2)+' M'],sm:['Portofele 1–10 BTC','#c792ea',x=>nf(x/1e6,2)+' M'],act:['Adrese active pe bloc','#ffd166',x=>nf(x)],hr:['Hashrate','#ff8fa3',x=>nf(x/1e18)+' EH/s']};let cs='wh',cr=4;
+async function loadHist(){const s=['price','realized_price','balance_1k_to_10k_btc_supply','balance_10k_to_100k_btc_supply','balance_over_100k_btc_supply','balance_100_to_1k_btc_supply','balance_1_to_10_btc_supply','active_address_count_avg_1m','hashrate_sma_1m','mvrv','nvt_signal','dormancy_1w','sopr_1w','circulating_supply'],rk=['100k_to_1m_sats','1m_to_10m_sats','10m_to_100m_sats'],wk=['1k_to_10k_btc','10k_to_100k_btc','over_100k_btc'],RC=x=>`balance_${x}_realized_cap`,SP=x=>`balance_${x}_supply`;
+ const o=await bulk([...s,...rk.flatMap(x=>[RC(x),SP(x)]),...wk.map(RC)],'week1','2012-01-01',12),g=k=>o[k].data,st=o.price.start,P=g('price'),t=P.map((_,i)=>W0+(st+i)*604800),sum=(ks,i)=>ks.reduce((a,k)=>a+(g(k)[i]||0),0);
+ H={t,price:P,rp:g('realized_price'),wh:t.map((_,i)=>sum(s.slice(2,5),i)),mid:g(s[5]),sm:g(s[6]),act:g(s[7]),hr:g(s[8])};const ok=P.filter(x=>x>0);S.min3=Math.min(...ok.slice(-156));S.min5=Math.min(...ok.slice(-261));
+ const dv=P.map((p,i)=>(g('dormancy_1w')[i]||0)*(p||0)),df=P.map((p,i)=>{if(i<52)return null;let a=0;for(let j=i-51;j<=i;j++)a+=dv[j];a=a/52*365;return a>0?p*(g('circulating_supply')[i]||0)/a:null}),cb=(K,i)=>{const x=sum(K.map(SP),i);return x>0?sum(K.map(RC),i)/x:null};
+ H2={t,price:P,mvrv:g('mvrv'),nvt:g('nvt_signal'),sopr:g('sopr_1w'),df,rr:t.map((_,i)=>cb(rk,i)),wr:t.map((_,i)=>cb(wk,i))};drawCh();drawS2();drawSig()}
+function drawCh(){
+ const el=$('#ch'),w=el.clientWidth||1200,h=340,L=62,R=74,B=26,Tt=12,c0=now()-cr*31557600,i0=Math.max(0,H.t.findIndex(t=>t>=c0)),t=H.t.slice(i0),P=H.price.slice(i0),Q=H.rp.slice(i0),V=(H[cs]||[]).slice(i0),lg=cr>5,f=x=>lg?Math.log(Math.max(x,1)):x;
+ const mm=a=>{const b=a.filter(x=>x>0);return[Math.min(...b),Math.max(...b)]},[a0,a1]=mm(P.concat(Q)),X=i=>L+(w-L-R)*i/(t.length-1),Y=v=>Tt+(h-B-Tt)*(1-(f(v)-f(a0*.95))/(f(a1*1.04)-f(a0*.95)));
+ let g='';for(let i=0;i<=4;i++){const v=lg?Math.exp(f(a0*.95)+(f(a1*1.04)-f(a0*.95))*i/4):a0*.95+(a1*1.04-a0*.95)*i/4;g+=`<line x1="${L}" x2="${w-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d242d"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v<1000?nf(v):nf(v/1000,v<1e4?1:0)+'k'}</text>`}
+ const step=Math.ceil(t.length/Math.max(4,Math.floor(w/150)));t.forEach((x,i)=>{if(i%step===0&&i<t.length-step/3)g+=`<text x="${X(i)}" y="${h-7}" text-anchor="${i?'middle':'start'}">${new Date(x*1e3).toLocaleDateString('ro-RO',{month:'short',year:'numeric'})}</text>`});
+ const ln=(A,y,c,wd,ds='')=>{let p='',on=0;A.forEach((v,i)=>{if(!(v>0)){on=0;return}p+=(on?'L':'M')+X(i).toFixed(1)+' '+y(v).toFixed(1);on=1});return`<path d="${p}" fill="none" stroke="${c}" stroke-width="${wd}" ${ds}/>`};
+ let y2;if(V.length){const[b0,b1]=mm(V),d=(b1-b0)*.12||1;y2=v=>Tt+(h-B-Tt)*(1-(v-b0+d)/(b1-b0+2*d));for(let i=0;i<=4;i++){const v=b0-d+(b1-b0+2*d)*i/4;g+=`<text x="${w-R+8}" y="${y2(v)+4}" style="fill:${SER[cs][1]}">${SER[cs][2](v)}</text>`}g+=ln(V,y2,SER[cs][1],1.6)}
+ g+=ln(Q,Y,'#97a1ae',1.3,'stroke-dasharray="5 4"')+ln(P,Y,'#f7931a',2.2)+`<g id="hv"></g><rect id="ho" x="${L}" y="0" width="${w-L-R}" height="${h}" fill="transparent"/>`;
+ el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=g;
+ $('#ho').onmousemove=e=>{const b=el.getBoundingClientRect(),i=Math.round((e.clientX-b.left-L)/(w-L-R)*(t.length-1));if(!(i>=0&&i<t.length))return;const x=X(i),r=x>w-330;$('#hv').innerHTML=`<line x1="${x}" x2="${x}" y1="${Tt}" y2="${h-B}" stroke="#59636f"/><g transform="translate(${r?x-262:x+10},18)"><rect width="252" height="${V.length?84:64}" rx="6" fill="#0a0c0f" stroke="#2b333d"/><text x="10" y="20" style="fill:#e8ebef">${dt(t[i])}</text><text x="10" y="38" style="fill:#f7931a">Preț ${nf(P[i])} $</text><text x="10" y="56">Preț mediu rețea ${nf(Q[i])} $</text>${V.length?`<text x="10" y="74" style="fill:${SER[cs][1]}">${SER[cs][0].slice(0,24)} ${SER[cs][2](V[i])}</text>`:''}</g>`};$('#ho').onmouseleave=()=>$('#hv').innerHTML='';
+ $('#chT').innerHTML=`<span style="color:var(--o)">Preț BTC</span>, <span class="mu">preț mediu al rețelei</span> și <span style="color:${SER[cs][1]}">${SER[cs][0][0].toLowerCase()+SER[cs][0].slice(1)}</span>`;
+ $('#chS').innerHTML=Object.keys(SER).map(k=>`<button data-s="${k}" class="${k===cs?'on':''}">${SER[k][0]}</button>`).join('');$('#chR').innerHTML=[[1,'1A'],[4,'4A'],[15,'Tot']].map(([k,l])=>`<button data-r="${k}" class="${k===cr?'on':''}">${l}</button>`).join('')}
+$('#chS').onclick=e=>{const k=e.target.dataset.s;if(k){cs=k;drawCh()}};$('#chR').onclick=e=>{const k=e.target.dataset.r;if(k){cr=+k;drawCh()}};
+
+/* analiza unei adrese */
+const SAT=1e8,DUST=1e4;
+const delta=(t,a)=>{let i=0,o=0;for(const x of t.vin)if(x.prevout?.scriptpubkey_address===a)i+=x.prevout.value;for(const x of t.vout)if(x.scriptpubkey_address===a)o+=x.value;return o-i};
+const tm=t=>t.status.block_time||now();
+async function analyze(a,maxPg=4){
+ const s=await q('/api/address/'+a),c=s.chain_stats,r={a,bal:c.balance/SAT,rp:c.realized_price||null,nin:c.funded_txo_count,nout:c.spent_txo_count,ntx:c.tx_count,pend:(s.mempool_stats?.balance_delta||0)/SAT,at:now()};
+ let L=[],last,done=false;for(let p=0;p<maxPg;p++){const x=await q(`/api/address/${a}/txs?max_txs=50${last?'&after_txid='+last:''}`);L.push(...x);if(x.length<50){done=true;break}last=x.at(-1).txid;if(tm(x.at(-1))<now()-31557600&&maxPg<=4&&L.some(t=>delta(t,a)<-DUST))break}
+ if(L.length>=c.tx_count)done=true;L=L.filter(t=>t.status.confirmed!==false);
+ const E=L.map(t=>({t:tm(t),d:delta(t,a),id:t.txid})),old=E.length?E.at(-1).t:0,big=E.filter(e=>Math.abs(e.d)>=DUST);
+ r.done=done;r.first=done?old:null;r.oldest=old;r.fl=[1,7,30,365].map(d=>{const cut=now()-d*86400;if(!done&&old>cut)return null;const f=E.filter(e=>e.t>=cut).reduce((x,e)=>x+e.d,0)/SAT,b=r.bal-f;return{f,p:b>1e-6?f/b*100:f>0?Infinity:0}});
+ const li=big.find(e=>e.d>0),lo=big.find(e=>e.d<0);r.lastIn=li?.t||null;r.lastOut=lo?.t||null;r.last=big[0]?.t||null;
+ if(li)try{r.lip=(await q('/api/v1/historical-price?timestamp='+(li.t+14400))).prices[0].USD;r.lia=li.d/SAT}catch{}
+ r.miner=L.some(t=>t.vin.some(v=>v.is_coinbase)&&delta(t,a)>0);
+ const k=big.indexOf(lo);r.zombie=!!(lo&&lo.t>now()-2592000&&big[k+1]&&lo.t-big[k+1].t>=5*31557600);
+ const y3=now()-3*31557600;r.dia=r.bal>1e-4&&(lo?lo.t<y3:r.nout===0&&((done&&old<y3)||(r.rp!=null&&r.rp<(S.min3||26000))||(r.rp==null&&r.bal>1)));
+ const c5=now()-5*31557600,os=E.find(e=>e.d<0);r.sleep=r.bal>1e-4&&E.length>0&&(os?os.t<c5:r.nout===0?(done?old<c5:(r.rp!=null?r.rp<(S.min5||15500):r.bal>1)):old<c5);
+ r.E=E;r.L=L;return r}
+const size=b=>b<1?'🦐 Shrimp':b<10?'🦀 Crab':b<50?'🐟 Fish':b<100?'🦈 Shark':b<1000?'🐬 Dolphin':b<5000?'🐋 Whale':'🐳 Humpback';
+const badges=r=>[size(r.bal),r.dia&&'💎 Diamond Hands',r.miner&&'⛏️ Miner',r.zombie&&'🧟 Zombie Woken',acc(r)&&'🟢 Acumulator',r.sleep&&'💤 Dormant >5y',TE!=null&&r.rp&&r.rp<=TE&&'🎯 Top Entry',r.first&&r.first>now()-2592000&&'✨ Nouă'].filter(Boolean).map((x,i)=>`<span class="tag ${i?'o':''}">${x}</span>`).join('');
+const acc=r=>{const a=r.fl[1],b=r.fl[2],m=Math.max(.01,r.bal*.001);return!!(a&&b&&a.f>m&&b.f>m)};let TE=null;const calcTE=()=>{const v=W.map(a=>D[a]?.rp).filter(x=>x>0).sort((a,b)=>a-b);TE=v.length>=3?v[Math.ceil(v.length*.1)-1]:null};
+const pnl=r=>r.rp?(S.price/r.rp-1)*100:null;
+const flw=x=>!x?'<span class="mu" title="Istoric prea lung">–</span>':x.f===0?'<span class="mu">0%</span>':x.p===Infinity?'<span class="up">nouă</span>':`<span class="${cl(x.f)}" title="${btc(x.f)} BTC">${Math.abs(x.p)<.05?'≈0%':Math.abs(x.p)>9999?'>9.999%':pc(x.p)}</span>`;
+function story(r){const p=pnl(r),s=[];
+ s.push(r.first?`Adresa a primit primii BTC pe ${dt(r.first)}.`:`Adresa are ${nf(r.ntx)} tranzacții, iar cele mai recente încep din ${dt(r.oldest)}.`);
+ if(r.bal<1e-6)s.push('Acum este goală: tot ce a primit a plecat.');else{
+ s.push(`Are ${btc(r.bal)} BTC, adică ${usd(r.bal*S.price)}.`);
+ if(r.rp)s.push(`Monedele au intrat la un preț mediu de ${pr(r.rp)}, deci ${p>=1000?`valorează acum de ${nf(p/100+1)} ori mai mult`:`este pe ${p>=0?'plus':'minus'} cu ${nf(Math.abs(p),1)}%`}.`);
+ else if(r.nout===0)s.push('Monedele au intrat când BTC nu avea încă un preț de piață.')}
+ s.push(r.nout===0?'Nu a cheltuit niciodată nimic.':r.lastOut?`Ultima ieșire a fost pe ${dt(r.lastOut)}.`:`A cheltuit de ${nf(r.nout)} ori, dar nu în tranzacțiile recente.`);
+ const f=r.fl[3]||r.fl[2];if(f&&Math.abs(f.f)>=.001)s.push(`În ${r.fl[3]?'ultimul an':'ultimele 30 de zile'} soldul a ${f.f>0?'crescut':'scăzut'} cu ${btc(Math.abs(f.f))} BTC.`);
+ s.push(r.miner?'Primește recompense de bloc, deci pare a unui miner.':r.ntx>1000?'Numărul mare de tranzacții sugerează o bursă sau un serviciu.':r.dia?'Se comportă ca un portofel de păstrare pe termen lung.':r.nout===0&&r.bal>=1?'Deocamdată doar acumulează.':'');return s.filter(Boolean).join(' ')}
+
+/* tabelul urmarite */
+const COL=[['n','Adresă'],['bal','Sold'],['rp','Preț mediu'],['mvrv','MVRV'],['pnl','Profit'],['dip','Dip-Buyer'],['lip','Ultima intrare'],['f0','1D'],['f1','7D'],['f2','30D'],['f3','1Y'],['last','Activitate']];
+let so=['bal',-1],pgN=0,wf='all';const PS=25,key=(a,k)=>{const r=D[a];if(k==='n')return name(a)||a;if(!r)return-Infinity;return k==='mvrv'?(r.rp?S.price/r.rp:-Infinity):k==='dip'?dip(r)?.v??-Infinity:k==='pnl'?pnl(r)??-Infinity:k[0]==='f'?r.fl[+k[1]]?.p??-Infinity:r[k]??-Infinity};
+const sorted=()=>[...W].filter(a=>wf==='all'||(D[a]&&pnl(D[a])!=null&&(wf==='p'?pnl(D[a])>0:pnl(D[a])<0))).sort((a,b)=>{const x=key(a,so[0]),y=key(b,so[0]);return(x>y?1:x<y?-1:0)*so[1]});
+function drawW(){calcTE();drawWS();
+ $('#wf').innerHTML=[['all','Toate'],['p','Pe profit'],['l','În pierdere / capitulare']].map(([k,l])=>`<button data-w="${k}" class="${wf===k?'on':''}">${l}</button>`).join('');
+ $('#wt thead').innerHTML='<tr>'+COL.map(([k,l])=>`<th data-k="${k}" class="${so[0]===k?'s':''}">${l}${so[0]===k?(so[1]<0?' ↓':' ↑'):''}</th>`).join('')+'<th></th></tr>';
+ const A=sorted(),n=Math.ceil(A.length/PS);pgN=Math.min(pgN,Math.max(0,n-1));$('#wc').textContent=wf==='all'?`(${W.length})`:`(${A.length} din ${W.length})`;
+ $('#wt tbody').innerHTML=A.slice(pgN*PS,pgN*PS+PS).map(a=>{const r=D[a],l=`<td><span class="lnk" data-a="${esc(a)}"><b>${esc(name(a)||sh(a))}</b></span><br>${name(a)?`<span class="m mu" style="margin-right:7px">${esc(sh(a))}</span>`:''}${r?badges(r):'<span class="mu">se încarcă</span>'}</td>`;if(!r)return`<tr>${l}${'<td class="mu">–</td>'.repeat(11)}<td><button data-x="${esc(a)}" aria-label="Scoate adresa">✕</button></td></tr>`;
+  const p=pnl(r),dp=dip(r),mv=r.rp?S.price/r.rp:null;return`<tr>${l}${[btc(r.bal)+'<br><span class="mu">'+usd(r.bal*S.price)+'</span>',pr(r.rp),mv==null?'–':sg(mv-1,nf(mv,mv>=100?0:2)),p==null?'–':sg(p,pp(p)+'<br>'+usd((S.price-r.rp)*r.bal)),dp?`<span class="${dp.v>=65?'up':dp.v<=35?'dn':''}">${dp.v}</span>`:'–',r.lip?nf(r.lip)+' $':'–',...r.fl.map(flw),dt(r.last)+'<br><span class="mu">'+nf(r.nin)+' intr. / '+nf(r.nout)+' ieș.</span>'].map(x=>`<td class="n">${x}</td>`).join('')}<td><button data-x="${esc(a)}" aria-label="Scoate adresa">✕</button></td></tr>`}).join('');
+ $('#pg').innerHTML=n>1?Array.from({length:n},(_,i)=>`<button data-p="${i}" class="${i===pgN?'on':''}">${i+1}</button>`).join(''):''}
+$('#wt thead').onclick=e=>{const k=e.target.dataset.k;if(k){so=[k,so[0]===k?-so[1]:-1];drawW()}};$('#pg').onclick=e=>{if(e.target.dataset.p){pgN=+e.target.dataset.p;drawW()}};$('#sm').onclick=()=>{so=['pnl',-1];drawW()};$('#wf').onclick=e=>{const k=e.target.dataset.w;if(k){wf=k;pgN=0;drawW()}};
+$('#wt tbody').onclick=e=>{const x=e.target.closest('[data-x]')?.dataset.x;if(x){W=W.filter(a=>a!==x);ls.s('watch',W);drawW()}};
+$('#rst').onclick=()=>{W=[...DEF];ls.s('watch',W);drawW();loadW()};
+async function one(a){D[a]=await analyze(a);delete D[a].L;check(a,D[a].bal);drawW()}
+const loadW=()=>pool(W.filter(a=>!D[a]),3,one);
+function check(a,b){const o=BAL[a];if(o!=null&&Math.abs(o-b)>1e-4){const d=b-o;AL.unshift({a,d,t:now()});AL=AL.slice(0,100);ls.s('alerts',AL);drawAl();toast(`${name(a)||sh(a)}: ${d>0?'+':'−'}${btc(Math.abs(d))} BTC`)}BAL[a]=b;ls.s('bal',BAL)}
+async function poll(){await pool(W,3,async a=>{const s=await q('/api/address/'+a),b=s.chain_stats.balance/SAT;if(BAL[a]!=null&&Math.abs(BAL[a]-b)>1e-4)await one(a)})}
+function drawAl(){$('#al').innerHTML=AL.length?AL.slice(0,30).map(x=>`<div class="wt"><b class="m ${cl(x.d)}" style="color:inherit">${x.d>0?'+':'−'}${btc(Math.abs(x.d))}</b><div><span class="lnk" data-a="${esc(x.a)}">${esc(name(x.a)||sh(x.a))}</span></div><span class="mu">${new Date(x.t*1e3).toLocaleString('ro-RO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<p class="mu" style="margin:0">Nicio schimbare de când urmărești lista. Verific la fiecare 2 minute cât timp pagina e deschisă și compar și cu ultima ta vizită.</p>'}
+$('#clr').onclick=()=>{AL=[];ls.s('alerts',AL);drawAl()};
+function toast(t){const d=document.createElement('div');d.textContent=t;$('#toast').append(d);setTimeout(()=>d.remove(),9000);try{if(Notification.permission==='granted')new Notification('BTC Radar',{body:t})}catch{}}
+$('#nt').onclick=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'Notificările sunt pornite cât timp pagina e deschisă.':'Browserul a refuzat notificările. Alertele apar în pagină.')}catch{toast('Browserul nu permite notificări aici. Alertele apar în pagină.')}};
+const dl=(n,t,m)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+const rows=()=>sorted().filter(a=>D[a]).map(a=>{const r=D[a];return{adresa:a,eticheta:name(a),sold_btc:r.bal,valoare_usd:Math.round(r.bal*S.price),pret_mediu_usd:r.rp,mvrv:r.rp?+(S.price/r.rp).toFixed(3):null,dip_buyer:dip(r)?.v??null,profit_pct:pnl(r)==null?null:+pnl(r).toFixed(2),ultima_intrare_usd:r.lip??null,schimbare_1d_btc:r.fl[0]?.f??null,schimbare_7d_btc:r.fl[1]?.f??null,schimbare_30d_btc:r.fl[2]?.f??null,schimbare_1y_btc:r.fl[3]?.f??null,intrari:r.nin,iesiri:r.nout,ultima_activitate:r.last?new Date(r.last*1e3).toISOString():null}});
+$('#exJ').onclick=()=>dl('btc-radar.json',JSON.stringify(rows(),null,1),'application/json');
+$('#exC').onclick=()=>{const R=rows();if(!R.length)return toast('Așteaptă să se încarce adresele.');const k=Object.keys(R[0]),c=v=>{let s=String(v??'');if(/^[=+@]/.test(s))s="'"+s;return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};dl('btc-radar.csv','\ufeff'+[k.join(),...R.map(r=>k.map(x=>c(r[x])).join())].join('\n'),'text/csv')};
+
+/* adrese inactive */
+function drawDorm(){head('#dt',['Adresă','BTC','Valoare','Preț mediu la intrare','Ieșiri']);$('#dt tbody').innerHTML=DORM.map((a,i)=>{const r=D[a];return`<tr><td><span class="lnk m" data-a="${a}">${a}</span> ${name(a)?`<span class="tag">${esc(name(a))}</span>`:''}</td><td class="n">${nf(r?r.bal:DS[i])}</td><td class="n">${usd((r?r.bal:DS[i])*S.price)}</td><td class="n">${r?(r.rp?pr(r.rp):'aproape 0 $'):'–'}</td><td class="n">${r?nf(r.nout):0}</td></tr>`}).join('')}
+
+/* profil */
+let cur;
+async function open_(a){cur=a;const d=$('#dlg');d.classList.add('on');d.innerHTML=`<div class="h"><h2>Profil adresă</h2><button data-c>Închide</button></div><p class="t m">${esc(a)}</p><p class="mu">Se citește istoricul.</p>`;
+ try{const r=await analyze(a,12);if(cur!==a)return;const p=pnl(r),inW=W.includes(a),dp=dip(r),rl=rpl(r,30);
+ d.innerHTML=`<div class="h"><h2>${esc(name(a)||'Profil adresă')}</h2><button data-c>Închide</button></div><p class="t m">${esc(a)}</p><div>${badges(r)}</div>
+ <div class="row" style="margin:12px 0"><button data-f class="${inW?'':'on'}">${inW?'Nu mai urmări':'Urmărește'}</button><a href="https://bitinfocharts.com/bitcoin/address/${esc(a)}" target="_blank" rel="noopener"><button>Deschide pe bitinfocharts</button></a><a href="https://mempool.space/address/${esc(a)}" target="_blank" rel="noopener"><button>mempool.space</button></a><input id="lab" value="${esc(name(a))}" placeholder="Eticheta ta" aria-label="Eticheta ta" style="background:var(--p2);border:1px solid var(--l);border-radius:6px;padding:6px 10px"><button data-l>Salvează eticheta</button></div>
+ <div id="story">${esc(story(r))}</div>
+ <h3>Cifre</h3><div class="kp">${[['Sold',btc(r.bal)+' BTC'],['Valoare',usd(r.bal*S.price)],['Preț mediu de intrare',pr(r.rp)],['Profit / pierdere',p==null?'–':sg(p,pp(p))],['În dolari',p==null?'–':sg(p,usd((S.price-r.rp)*r.bal))],['Ultima intrare la',r.lip?nf(r.lip)+' $':'–'],['Prima tranzacție',r.first?dt(r.first):'–'],['Ultima activitate',dt(r.last)],['Intrări / ieșiri',nf(r.nin)+' / '+nf(r.nout)],['Neconfirmat',btc(r.pend)+' BTC'],['MVRV',r.rp?nf(S.price/r.rp,2):'–'],['Dip-Buyer',dp?dp.v+'/100':'–'],['Profit realizat 30 z, estimat',rl&&rl.btc?sg(rl.usd,usd(rl.usd)):'–'],['Loc în clasament','<span id="rk0">…</span>']].map(x=>`<div><span>${x[0]}</span><b class="m" style="font-size:16px">${x[1]}</b></div>`).join('')}</div>
+ <h3>Cum s-a schimbat soldul</h3><div class="fl">${['1D','7D','30D','1Y'].map((l,i)=>`<div><span>${l}</span><b class="m">${flw(r.fl[i])}</b><span class="m">${r.fl[i]?btc(r.fl[i].f)+' BTC':'istoric prea lung'}</span></div>`).join('')}</div>
+ <h3>Locul în clasament (rich list)</h3><div id="rk" class="mu">Se calculează.</div>
+ <h3>Cumpără la scăderi? Dip-Buyer Score</h3><p style="margin:0">${dipTxt(dp)}</p>
+ <h3>Harta de conexiuni: de unde au venit și unde au plecat BTC</h3><svg id="mp" height="300"></svg><p class="note">Din ultimele ${nf(r.L.length)} tranzacții. Restul revenit la aceeași adresă nu apare. Apasă pe o adresă ca s-o deschizi.</p>
+ <h3>Ultimele tranzacții</h3><div class="scroll"><table><tbody>${r.E.slice(0,15).map(e=>`<tr><td>${dt(e.t)}</td><td class="n">${sg(e.d,(e.d>0?'+':e.d<0?'−':'')+btc(Math.abs(e.d)/SAT)+' BTC')}</td><td><a class="m" href="https://mempool.space/tx/${esc(e.id)}" target="_blank" rel="noopener">${esc(e.id.slice(0,14))}…</a></td></tr>`).join('')}</tbody></table></div>`;
+ drawMap(r);rank(r).catch(()=>{if($('#rk'))$('#rk').textContent='Nu am putut calcula clasamentul acum.'})}catch(e){if(cur===a)d.innerHTML=`<div class="h"><h2>Profil adresă</h2><button data-c>Închide</button></div><p class="t m">${esc(a)}</p><p>${/400|404/.test(e.message)?'Adresa nu pare validă. Verifică dacă ai copiat-o întreagă.':'Nu am putut citi datele. Pagina are nevoie de internet și trebuie deschisă în browser.'}</p>`}}
+function drawMap(r){const I={},O={};for(const t of r.L){const d=delta(t,r.a);if(d>0){const v=t.vin.filter(x=>x.prevout?.scriptpubkey_address!==r.a),s=v.reduce((x,y)=>x+(y.prevout?.value||0),0);if(!s)I['Monede noi, minate']=(I['Monede noi, minate']||0)+d;else for(const x of v){const k=x.prevout?.scriptpubkey_address||'fără adresă';I[k]=(I[k]||0)+d*x.prevout.value/s}}else if(d<0){const v=t.vout.filter(x=>x.scriptpubkey_address!==r.a&&x.value),s=v.reduce((x,y)=>x+y.value,0)||1;for(const x of v){const k=x.scriptpubkey_address||'fără adresă';O[k]=(O[k]||0)-d*x.value/s}}}
+ const top=o=>{const a=Object.entries(o).sort((x,y)=>y[1]-x[1]),r=a.slice(0,5),z=a.slice(5).reduce((s,x)=>s+x[1],0);if(z>0)r.push([`alte ${a.length-5} adrese`,z]);return r},A=top(I),B=top(O),el=$('#mp'),w=el.clientWidth||780,h=300,mx=Math.max(1,...A.concat(B).map(x=>x[1])),c=w/2;let g='';
+ const side=(L,left)=>L.forEach(([k,v],i)=>{const y=h*(i+.5)/L.length,x=left?205:w-205,cw=1.5+13*v/mx,col=left?'#2ebd85':'#f6465d',isA=/^(bc1|[13])/.test(k);g+=`<path d="M${x} ${y}C${(x+c)/2} ${y} ${(x+c)/2} ${h/2} ${c+(left?-58:58)} ${h/2}" fill="none" stroke="${col}" stroke-opacity=".5" stroke-width="${cw}"/><g ${isA?`data-a="${esc(k)}" style="cursor:pointer"`:''}><rect x="${left?2:w-202}" y="${y-19}" width="200" height="38" rx="6" fill="#151a21" stroke="#2b333d"/><text x="${left?12:w-192}" y="${y-3}" style="fill:#e8ebef">${esc((name(k)||(isA?sh(k):k)).slice(0,25))}</text><text x="${left?12:w-192}" y="${y+13}">${btc(v/SAT)} BTC</text></g>`});side(A,true);side(B,false);
+ g+=`<rect x="${c-58}" y="${h/2-24}" width="116" height="48" rx="8" fill="#f7931a"/><text x="${c}" y="${h/2+4}" text-anchor="middle" style="fill:#111;font-weight:700">${btc(r.bal)} BTC</text>`;if(!A.length)g+=`<text x="10" y="${h/2}">fără intrări recente</text>`;if(!B.length)g+=`<text x="${w-10}" y="${h/2}" text-anchor="end">nicio ieșire</text>`;el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=g}
+$('#dlg').onclick=e=>{const t=e.target;if(t.closest('[data-c]')){cur=null;$('#dlg').classList.remove('on')}else if(t.closest('[data-f]')){W=W.includes(cur)?W.filter(a=>a!==cur):[cur,...W];ls.s('watch',W);t.textContent=W.includes(cur)?'Nu mai urmări':'Urmărește';t.classList.toggle('on',!W.includes(cur));drawW();loadW()}else if(t.closest('[data-l]')){const v=$('#lab').value.trim();if(v)LB[cur]=v;else delete LB[cur];ls.s('labels',LB);drawW();toast('Eticheta e salvată în browserul tău.')}};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a)open_(a)});document.addEventListener('keydown',e=>{if(e.key==='Escape'){cur=null;$('#dlg').classList.remove('on')}});
+$('#find').onsubmit=e=>{e.preventDefault();const a=$('#q').value.trim();if(/^(bc1[a-z0-9]{8,87}|[13][A-Za-z0-9]{25,39})$/.test(a))open_(a);else toast('Lipește adresa întreagă: începe cu 1, 3 sau bc1.')};
+
+/* miscari mari */
+let WT=[];const seen=new Set();
+async function whales(){const m=await q('/api/mempool-blocks/0'),b=m.transactions.filter(t=>t.value>=1e10&&!seen.has(t.txid)).sort((x,y)=>y.value-x.value).slice(0,15);await pool(b,3,async t=>{const x=await q('/api/tx/'+t.txid);seen.add(t.txid);const f=x.vin.find(v=>v.prevout?.scriptpubkey_address)?.prevout.scriptpubkey_address,o=[...x.vout].sort((p,r)=>r.value-p.value),to=o.find(v=>v.scriptpubkey_address&&v.scriptpubkey_address!==f&&v.value>=1e6)||o[0];WT.unshift({v:t.value/SAT,id:t.txid,f,to:to?.scriptpubkey_address,tv:to?.value/SAT,t:now()})});WT=WT.slice(0,120);drawWh()}
+function drawWh(){const m=+$('#wmin').value,L=WT.filter(x=>x.v>=m).sort((a,b)=>b.t-a.t||b.v-a.v);$('#wn').textContent=L.length?`${L.length} găsite`:'';const A=a=>a?`<span class="lnk" data-a="${esc(a)}">${esc(name(a)||sh(a))}</span>`:'fără adresă';$('#wh').innerHTML=L.length?L.map(x=>`<div class="wt"><b class="m">${nf(x.v)} BTC</b><div>${x.f&&x.f===x.to?A(x.f)+' <span class="mu">mutare în aceeași adresă</span>':A(x.f)+' → '+A(x.to)}<br><span class="mu">${usd(x.v*S.price)}${x.f===x.to?'':`, destinația principală primește ${btc(x.tv)} BTC`}</span></div><a class="m" href="https://mempool.space/tx/${esc(x.id)}" target="_blank" rel="noopener">tx</a></div>`).join(''):`<p class="mu">Nicio tranzacție peste ${nf(m)} BTC în așteptare acum. Verific la fiecare 45 de secunde.</p>`}
+$('#wmin').onchange=drawWh;
+
+/* adresa zilei: toate iesirile din 24 h -> cele mai mari -> crestere neta pe adresa */
+const bar=x=>$('#bar i').style.width=x+'%';let busy=false;
+async function day(force){if(busy)return;const c=ls.g('day',null);if(c&&!force&&now()-c.at<3600)return drawDay(c);busy=true;$('#dayB').disabled=true;
+ try{bar(4);const h=(await q('/api/v1/mining/blocks/timestamp/'+(now()-86400))).height+1,[fo,ft,len]=await Promise.all([q('/api/series/first_txout_index/height?start='+h).then(x=>x.data),q('/api/series/first_tx_index/height?start='+h).then(x=>x.data),q('/api/series/output_value/txout_index/len',1).then(Number)]);
+ const jobs=[],st=39000;for(let s=fo[0];s<len;s+=st)jobs.push(s);let n=0,big=[];await pool(jobs,4,async s=>{const a=await q(`/api/series/output_value/txout_index/data?start=${s}&end=${Math.min(len,s+st)}`);a.forEach((v,i)=>{if(v>=1e10)big.push([s+i,v])});bar(4+36*++n/jobs.length)});
+ big.sort((a,b)=>b[1]-a[1]);const all=big.length;big=big.slice(0,160);const cc={},A={};n=0;
+ await pool(big,5,async([o,v])=>{let k=fo.length-1;while(k>0&&fo[k]>o)k--;const a=ft[k],e=ft[k+1];const d=(await(cc[k]??=q(`/api/series/first_txout_index/tx_index?start=${a}${e?'&end='+e:''}`))).data;let i=d.length-1;while(i>0&&d[i]>o)i--;const t=await q('/api/tx/'+await q('/api/tx-index/'+(a+i),1)),x=t.vout[o-d[i]];if(x?.scriptpubkey_address)A[x.scriptpubkey_address]=1;bar(40+35*++n/big.length)});
+ const cut=now()-86400,N=[];const ks=Object.keys(A);n=0;await pool(ks,4,async a=>{const t=await q(`/api/address/${a}/txs?max_txs=25`);let net=0,share=0;for(const x of t){if(tm(x)<cut)continue;const d=delta(x,a);net+=d;if(d>0)share=Math.max(share,d/x.vout.reduce((s,y)=>s+y.value,0))}if(net>0)N.push({a,net:net/SAT,share});bar(75+20*++n/ks.length)});
+ N.sort((x,y)=>y.net-x.net);const w=N.find(x=>x.share<.9)||N[0];if(!w)throw 0;const r=await analyze(w.a);const o={at:now(),a:w.a,net:w.net,int:w.share>=.9,bal:r.bal,rp:r.rp,first:r.first,fl:r.fl.map(x=>x&&{f:x.f,p:x.p===Infinity?'n':x.p}),n:all,top:N.filter(x=>x.a!==w.a).slice(0,5)};ls.s('day',o);drawDay(o)}
+ catch{if(!$('#dayC b'))$('#dayC').innerHTML='Nu am putut calcula acum. Apasă „Recalculează” după ce pagina e live.'}
+ bar(0);busy=false;$('#dayB').disabled=false}
+function drawDay(o){const fl=o.fl.map(x=>x&&{f:x.f,p:x.p==='n'?Infinity:x.p});$('#dayC').className='';$('#dayC').innerHTML=`<div class="big m">+${btc(o.net)} BTC</div><div class="m mu">${usd(o.net*S.price)} intrați net în 24 h</div><p class="ad m" style="margin:10px 0 0"><span class="lnk" data-a="${esc(o.a)}">${esc(o.a)}</span> ${name(o.a)?`<span class="tag o">${esc(name(o.a))}</span>`:''}</p><p style="margin:4px 0 0">Sold ${btc(o.bal)} BTC, preț mediu ${o.rp?nf(o.rp)+' $':'–'}${o.first?', prima tranzacție '+dt(o.first):''}.</p><div class="fl">${['1D','7D','30D','1Y'].map((l,i)=>`<div><span>${l}</span><b class="m">${flw(fl[i])}</b></div>`).join('')}</div>
+ ${o.top?.length?`<p class="mu" style="margin:14px 0 2px">Alte intrări mari din 24 h</p>`+o.top.map(x=>`<div class="wt" style="padding:5px 0"><b class="m">+${nf(x.net)}</b><div><span class="lnk m" data-a="${esc(x.a)}">${esc(name(x.a)||sh(x.a))}</span></div><span class="mu">${x.share>=.9?'pare mutare internă':'posibilă cumpărare'}</span></div>`).join(''):''}
+ <p class="note">${o.int?'Pare o mutare între portofelele aceluiași proprietar. ':''}Calculat la ${new Date(o.at*1e3).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'})}. „Nouă” înseamnă că adresa nu avea BTC la începutul perioadei. Blockchain-ul arată că BTC au intrat, nu și dacă au fost cumpărați.</p>`}
+$('#dayB').onclick=()=>day(true);
+drawDay({at:1797887700,a:'bc1qe245yv8y64snrvu0sadvdfet6s496utdqzxe7t',net:1937,bal:1937,rp:null,fl:[{f:1937,p:'n'},{f:1937,p:'n'},{f:1937,p:'n'},{f:1937,p:'n'}],top:[{a:'bc1qdd2ya55k24d9kc2ez5h67dwcfsd9mhtjvc7jlh',net:10394,share:1},{a:'bc1qyshz9gm5ss8k9q67szzz093r5t848drngsgj30',net:4978,share:.99},{a:'bc1qp0y5g2w77ac0hvw5j8ehhsfqkda5m6pn4azu4p',net:3354,share:1}]});
+
+/* entitati: [nume, tip, BTC, pret mediu, data, sursa, link, nota] */
+const SEC='https://www.sec.gov/Archives/edgar/data/',q3='30 sept. 2026';
+const EN=[
+['BlackRock (IBIT)','ETF',801033,65556022810/801033,q3,'SEC',SEC+'1980994/000143774926035539/ibit20260930_10q.htm'],
+['Fidelity (FBTC)','ETF',183167,10681527e3/183167,q3,'SEC',SEC+'1852317/000119312526451451/ck0001852317-20260930.htm'],
+['Grayscale (GBTC)','ETF',126988,2370711e3/126987.94,q3,'SEC',SEC+'1588489/000158848926000007/gbtc-20260930.htm'],
+['Grayscale Mini (BTC)','ETF',63087,4892569e3/63087.34,q3,'SEC',SEC+'2015034/000201503426000010/btc-20260930.htm'],
+['Bitwise (BITB)','ETF',37926,2033154e3/37926.15,q3,'SEC',SEC+'1763415/000119312526451777/bitb-20260930.htm'],
+['ARK 21Shares (ARKB)','ETF',34578,2860108e3/34578.42,q3,'SEC',SEC+'1869699/000121390026116875/ea0309786-10q_ark21shares.htm'],
+['VanEck (HODL)','ETF',14726,1164175440/14725.7,q3,'SEC',SEC+'1838028/000093041326003323/c118068_10q-ixbrl.htm'],
+['CoinShares (BRRR)','ETF',5706,431840232/5706,q3,'SEC',SEC+'1841175/000199937126025200/brrr-10q_093026.htm'],
+['Franklin Templeton (EZBC)','ETF',5604,418103202/5603.608,q3,'SEC',SEC+'1992870/000114036126043701/ef20080543_10q.htm'],
+['Invesco Galaxy (BTCO)','ETF',5102,219595376/5102,q3,'SEC',SEC+'1855781/000119312526450234/btco-20260930.htm'],
+['WisdomTree (BTCW)','ETF',2055,141066446/2055,q3,'SEC',SEC+'0001850391/000121465926014148/wtb11726110q.htm'],
+['Strategy (MicroStrategy)','Companie',847666,63945036e3/847666,q3,'SEC',SEC+'1050446/000105044626000060/mstr-20260930.htm'],
+['Twenty One Capital','Companie',43514,3692815e3/43514,q3,'SEC',SEC+'2070457/000162828026073570/xxi-20260930.htm'],
+['MARA (Marathon)','Companie',34012,2703607e3/34012,q3,'SEC',SEC+'1507605/000150760526000028/mara-20260930.htm'],
+['Trump Media','Companie',15649,103000,q3,'SEC, calcul propriu',SEC+'1849635/000143774926035884/djt20260930_10q.htm','Media e un calcul; compania nu publică una pentru tot.'],
+['American Bitcoin','Companie',8427,808997e3/8427,q3,'SEC',SEC+'1755953/000119312526447413/abtc-20260930.htm'],
+['Nexo','Companie',4658,54877,'nedatat','bitcoincompanies.co','https://bitcoincompanies.co/nexo.io','Sursă slabă, un singur site.'],
+['Statele Unite','Stat',306795,null,'19 nov. 2026','Arkham','https://www.tradingview.com/news/cryptobriefing:346052bd5094b:0-arkham-tracks-24-86-billion-in-bitcoin-across-six-governments-with-the-us-holding-79-9/','Confiscați.'],
+['Marea Britanie','Stat',61245,null,'19 nov. 2026','Arkham','https://www.tradingview.com/news/cryptobriefing:346052bd5094b:0-arkham-tracks-24-86-billion-in-bitcoin-across-six-governments-with-the-us-holding-79-9/','Confiscați.'],
+['El Salvador','Stat',7861,56024,'11 dec. 2026','Onchain Lens','https://www.kucoin.com/news/flash/el-salvador-holds-7-861-37-btc-worth-369m-despite-market-downturn','Cumpără câte 1 BTC pe zi.'],
+['UAE, Royal Group (Citadel)','Stat',7240,16200,'12 nov. 2026','Arkham','https://financefeeds.com/uae-royal-linked-mining-group-holds-approximately-7240-bitcoin-worth-532-million/','Minați. Costul e dedus, fără energie.'],
+['Bhutan (Druk Holdings)','Stat',525,null,'dec. 2026','Arkham',null,'Doar adresele vizibile. Druk susține că are peste 10.000.'],
+['Canada (RCMP)','Stat',null,null,'–','–',null,'Confiscați. Nu există o cifră publică sigură.'],
+['OKX','Bursă',169755,null,'1 nov. 2026','dovada rezervelor','https://coinchoose.com/exchanges/okx/','156.609 BTC sunt ai clienților.'],
+['Coinbase','Bursă',969000,null,'sept. 2026','Arkham','https://coincentral.com/bitcoin-millionaire-statistics','Monede ale clienților și ale ETF-urilor.'],
+['Binance','Bursă',714000,null,'sept. 2026','Arkham','https://coincentral.com/bitcoin-millionaire-statistics','Înainte de atacul din octombrie.'],
+['Tether','Altele',96932,null,'live','blockchain',null,'Adresa publică a rezervei.'],
+['Satoshi (estimare)','Altele',1067552,null,'live','Bitview','https://bitview.space','Minați în 2009–2010.']];
+let ek='Toate',es=[2,-1];
+function drawEnt(){const t=EN.find(e=>e[0]==='Tether'),r=D.bc1qjasf9z3h7w3jspkhtgatgpyvvzgpa2wwd2lr0eh5tx44reyn2k7sfc27a4;if(r){t[2]=r.bal;t[3]=r.rp}EN.find(e=>e[0][0]==='S'&&e[1]==='Altele')[2]=S.pat;
+ $('#ef').innerHTML=['Toate','ETF','Companie','Stat','Bursă','Altele'].map(k=>`<button data-k="${k}" class="${k===ek?'on':''}">${k}</button>`).join('');
+ $('#et thead').innerHTML='<tr>'+['Entitate','Tip','BTC','Valoare acum','Preț mediu','Profit / pierdere','În dolari','Data','Sursa'].map((x,i)=>`<th ${[2,4].includes(i)?`data-k="${i===4?3:2}"`:''} class="${es[0]===(i===4?3:i===2?2:-1)?'s':''}">${x}</th>`).join('')+'</tr>';
+ $('#et tbody').innerHTML=EN.filter(e=>ek==='Toate'||e[1]===ek).sort((a,b)=>((a[es[0]]??-1)-(b[es[0]]??-1))*es[1]).map(e=>{const p=e[3]?(S.price/e[3]-1)*100:null;return`<tr><td><b>${e[0]}</b>${e[7]?`<br><span class="mu">${e[7]}</span>`:''}</td><td><span class="tag">${e[1]}</span></td><td class="n">${nf(e[2])}</td><td class="n">${e[2]?usd(e[2]*S.price):'–'}</td><td class="n">${e[3]?nf(e[3])+' $':'–'}</td><td class="n">${p==null?'–':sg(p,pc(p))}</td><td class="n">${p==null?'–':sg(p,usd((S.price-e[3])*e[2]))}</td><td>${e[4]}</td><td>${e[6]?`<a href="${e[6]}" target="_blank" rel="noopener">${e[5]}</a>`:e[5]}</td></tr>`}).join('')}
+$('#ef').onclick=e=>{const k=e.target.dataset.k;if(k){ek=k;drawEnt()}};$('#et thead').onclick=e=>{const k=+e.target.dataset.k;if(k){es=[k,es[0]===k?-es[1]:-1];drawEnt()}};
+
+/* ===== semnale on-chain ===== */
+const G0=Date.UTC(2009,0,1)/1e3,W0=1230508800,YS=31557600,di=t=>Math.floor((t-G0)/86400);
+async function bulk(names,index='day1',start='-1',per=30){const o={},ch=[];for(let i=0;i<names.length;i+=per)ch.push(names.slice(i,i+per));await Promise.all(ch.map(async c=>{const r=await q(`/api/series/bulk?index=${index}&start=${start}&series=${c.join()}`);c.forEach((n,i)=>o[n]=r[i])}));return o}
+const lv=(o,k)=>{const d=o[k]?.data;if(!d)return null;for(let i=d.length-1;i>=0;i--)if(d[i]!=null)return d[i];return null};
+const BC=[['1_to_10_sats',0,1e-8],['10_to_100_sats',0,1e-7],['100_to_1k_sats',0,1e-6],['1k_to_10k_sats',0,1e-5],['10k_to_100k_sats',0,1e-4],['100k_to_1m_sats',1,1e-3],['1m_to_10m_sats',2,.01],['10m_to_100m_sats',3,.1],['1_to_10_btc',4,1],['10_to_100_btc',5,10],['100_to_1k_btc',6,100],['1k_to_10k_btc',7,1e3],['10k_to_100k_btc',8,1e4],['over_100k_btc',9,1e5]];
+const CM=['supply','realized_cap','supply_delta_24h','supply_delta_1w','supply_delta_1m','address_count','address_count_delta_1m','transfer_volume_sum_1m','transfer_volume_sum_1y','realized_profit_sum_24h','realized_loss_sum_24h'];
+let CO=SN.co,SG=SN.sg,HEV=SN.he,TY1=SN.ty1,TBX=SN.tb,WE=SN.we,DB=null,PD=null,AC=null;
+const hsT=h=>h.price.map((_,i)=>h.t0+i*h.st);let H2={...SN.hs,t:hsT(SN.hs)};
+const cg=(lo,hi,m)=>{const j=CM.indexOf(m);return BC.reduce((s,c,i)=>c[2]>=lo&&c[2]<hi?s+(CO[i]?.[j]||0):s,0)};
+const crp=(lo,hi)=>{const s=cg(lo,hi,'supply');return s?cg(lo,hi,'realized_cap')/s:null};
+function tiersFromCO(){T.forEach((t,i)=>{const K=BC.map((c,k)=>k).filter(k=>BC[k][1]===i),s=K.reduce((a,k)=>a+CO[k][0],0);if(s>0)t.rp=K.reduce((a,k)=>a+CO[k][1],0)/s;t.d=K.reduce((a,k)=>a+CO[k][4],0)})}
+async function loadCoh(){const n=BC.flatMap(c=>CM.map(m=>`balance_${c[0]}_${m}`)),o=await bulk(n);CO=BC.map(c=>CM.map(m=>lv(o,`balance_${c[0]}_${m}`)??0));tiersFromCO()}
+const SGN=['mvrv','mvrv_z','sopr_24h','sopr_1w','adjusted_sopr_1w','lth_sopr_1w','sth_sopr_1w','nvt','nvt_signal','dormancy_1w','realized_profit_sum_24h','realized_loss_sum_24h','transfer_volume_in_loss_sum_24h','transfer_volume_in_profit_sum_24h'];
+const HE=[['2009–2012',0],['2012–2016',1],['2016–2020',2],['2020–2024',3],['2024–acum',4]],HM=['supply','realized_price','transfer_volume_sum_1m','transfer_volume_sum_1y','supply_delta_1m'],TYN=['p2pk','p2pkh','p2sh','p2wpkh','p2wsh','p2tr'];
+async function loadSig(){const n=[...SGN,...HE.flatMap(e=>HM.map(m=>`halving_epoch_${e[1]}_${m}`)),...TYN.map(t=>t+'_supply_delta_1y')],o=await bulk(n);SG=Object.fromEntries(SGN.map(k=>[k,lv(o,k)]));HEV=HE.map(e=>HM.map(m=>lv(o,`halving_epoch_${e[1]}_${m}`)));TY1=TYN.map(t=>lv(o,t+'_supply_delta_1y'));drawSig();drawTB()}
+async function loadWE(){const sm=BC.filter(c=>c[2]<10),lg=BC.filter(c=>c[2]>=100),nm=c=>`balance_${c[0]}_transfer_volume`,o=await bulk([...sm,...lg].map(nm),'day1','-57'),s0=o[nm(sm[0])].start,len=o[nm(sm[0])].data.length-1;
+ const sum=(G,i)=>G.reduce((a,c)=>a+(o[nm(c)].data[i]||0),0),A=[],B=[];for(let i=0;i<len;i++){A.push(sum(sm,i));B.push(sum(lg,i))}
+ const wd=i=>new Date((G0+(s0+i)*86400)*1e3).getUTCDay(),we=d=>d===0||d===6,av=(X,f)=>{const v=X.filter((_,i)=>f(wd(i)));return v.reduce((a,b)=>a+b,0)/(v.length||1)},lw=[];for(let i=len-1;i>=0&&lw.length<2;i--)if(we(wd(i)))lw.push(i);
+ WE={s:[av(A,d=>!we(d)),av(A,we)],l:[av(B,d=>!we(d)),av(B,we)],ls:[lw.reduce((a,i)=>a+A[i],0)/(lw.length||1),lw.reduce((a,i)=>a+B[i],0)/(lw.length||1)]};drawWk()}
+async function loadPD(){const o=await bulk(['price'],'day1','2012-01-01'),p=o.price,d=p.data,ma=[];let s=0;for(let i=0;i<d.length;i++){s+=d[i]||0;if(i>=30)s-=d[i-30]||0;ma.push(i>=29?s/30:null)}PD={s:p.start,d,ma,rs:d.map((x,i)=>ma[i]?x/ma[i]:null).filter(x=>x).sort((a,b)=>a-b)};$$('[data-dip]').forEach(x=>x.removeAttribute('data-dip'));for(const a in D)delete D[a]._dp;drawW()}
+async function loadAC(){if(AC)return AC;const n=BC.map(c=>`balance_${c[0]}_address_count`),o=await bulk(n,'week1','2023-01-01');AC={s:o[n[0]].start,d:n.map(k=>o[k].data)};return AC}
+const pAt=t=>{if(!PD)return null;const i=di(t)-PD.s;return PD.d[Math.max(0,Math.min(PD.d.length-1,i))]};
+const lb_=(A,x)=>{let a=0,b=A.length;while(a<b){const m=a+b>>1;A[m]<x?a=m+1:b=m}return a};
+function dip(r){if(!PD||!r.E)return null;if(r._dp!==undefined)return r._dp;let w=0,s=0,w5=0,wm=0,n=0;for(const e of r.E){if(e.d<1e6)continue;const i=di(e.t)-PD.s;if(i<1||i>=PD.d.length||!PD.ma[i])continue;const x=PD.d[i]/PD.ma[i],b=e.d/SAT;w+=b;s+=b*(1-lb_(PD.rs,x)/PD.rs.length);n++;if(PD.d[i]/PD.d[i-1]-1<=-.05)w5+=b;if(x<1)wm+=b}return r._dp=n>=3?{v:Math.round(100*s/w),n,f5:w5/w,fm:wm/w}:null}
+function rpl(r,days){if(!r.E||!r.rp)return null;const cut=now()-days*86400;let u=0,b=0,v=0;for(const e of r.E){if(e.t<cut)break;if(e.d>=-DUST)continue;const x=-e.d/SAT,p=pAt(e.t)||S.price;u+=x*(p-r.rp);b+=x;v+=x*p}return{usd:u,btc:b,vin:v}}
+const th=(x,k)=>50+50*Math.tanh(x/k);
+function conv(){const A=W.map(a=>D[a]).filter(r=>r&&r.bal>0),part=i=>{let n=0,b=0;for(const r of A){const f=r.fl[i];if(!f)continue;n+=f.f;b+=Math.max(r.bal-f.f,0)}return b>0?n/b:null},t7=part(1),t30=part(2),ws=cg(1e3,1e9,'supply')||1,o7=cg(1e3,1e9,'supply_delta_1w')/ws,o30=cg(1e3,1e9,'supply_delta_1m')/ws,sc=(a,b)=>a==null&&b==null?null:.4*th(a??b,.01)+.6*th(b??a,.03),st=sc(t7,t30),so_=sc(o7,o30),v=st==null?so_:(st+so_)/2;
+ return{v,st,so:so_,lab:v>=65?['Acumulare agresivă','up']:v>=35?['Deținere / HODL','o']:['Distribuție / vânzare','dn']}}
+function atsV(k){const Wt=[.25,.75,1.5,2],m=CM[k];let p=0,a=0;MG.forEach(([,lo,hi],i)=>{const s=cg(lo,hi,'supply');if(s<1)return;const r=cg(lo,hi,m)/s;p+=Wt[i]*Math.max(r,0);a+=Wt[i]*Math.abs(r)});return a?p/a:.5}
+const atsC=v=>{const A=[245,230,163],B=[75,29,110];return`rgb(${A.map((x,i)=>Math.round(x+(B[i]-x)*v))})`},chip=v=>`<span class="chip" style="background:${atsC(v)};color:${v>.55?'#fff':'#1a1405'}">${nf(v,2)}</span>`;
+const pctl=(A,v)=>{const a=A.filter(x=>x!=null&&isFinite(x));return a.length&&v!=null?a.filter(x=>x<=v).length/a.length*100:null},lastN=A=>{for(let i=A.length-1;i>=0;i--)if(A[i]!=null)return A[i];return null};
+const ago=(A,d)=>{const i=H2.t.findIndex(x=>x>=now()-d*86400);return i<0?null:A[i]};
+const sgn=x=>x==null||!isFinite(x)?'–':(x>0?'+':x<0?'−':'')+nf(Math.abs(x));
+const tile=(l,v,e='',c='mu',s='')=>`<div><span>${l}</span><b class="m">${v}</b>${s?`<span class="m">${s}</span>`:''}${e?`<em class="${c}">${e}</em>`:''}</div>`;
+const gauge=cv=>cv.v==null?tile('Scorul de convingere al balenelor','–'):`<div><span>Scorul de convingere al balenelor</span><b class="m ${cv.lab[1]}">${nf(cv.v)}/100</b><div class="gz"><i style="left:${cv.v}%"></i></div><em class="${cv.lab[1]}">${cv.lab[0]}</em></div>`;
+const sigP=(t,c,x)=>`<p class="sig"><b class="${c}">${t}</b> ${x}</p>`;
+function drawSig(){if(!$('#sgK'))return;const g=SG||{},cv=conv(),a7=atsV(3),a30=atsV(4),dfN=lastN(H2.df),dfP=pctl(H2.df,dfN),nv=g.nvt_signal,nvP=pctl(H2.nvt,nv),net=(g.realized_profit_sum_24h||0)-(g.realized_loss_sum_24h||0);
+ $('#sgK').innerHTML=[
+  tile('MVRV rețea',nf(g.mvrv,2),g.mvrv<1?'Prețul e sub costul mediu al rețelei. Istoric, zonă de acumulare.':g.mvrv>=2.5?'Profit nerealizat mare. Risc ca deținătorii să vândă.':'Zonă neutră.',g.mvrv<1?'up':g.mvrv>=2.5?'dn':'mu','Z-score '+nf(g.mvrv_z,2)),
+  tile('SOPR 24 h / 7 zile',nf(g.sopr_24h,3)+' / '+nf(g.sopr_1w,3),g.sopr_1w<1?'Se vinde în pierdere: capitulare.':'Se vinde pe profit.',g.sopr_1w<1?'dn':'up',`LTH ${nf(g.lth_sopr_1w,2)} · STH ${nf(g.sth_sopr_1w,2)} · ajustat ${nf(g.adjusted_sopr_1w,2)}`),
+  `<div><span>Accumulation Trend Score</span><b class="m">${chip(a7)} ${chip(a30)}</b><span class="m">7 zile · 30 zile</span><em class="${a30>.7?'up':a30<.2?'dn':'mu'}">${a30>.7?'Acumulare susținută de bani mari.':a30<.2?'Balenele vând, cumpără doar cei mici.':'Semnal mixt.'}</em></div>`,
+  gauge(cv),
+  tile('Dormancy Flow',nf(dfN),dfP==null?'':dfP<15?'Monedele vechi nu se mișcă. Istoric, semnal de cumpărare.':dfP>85?'Monedele vechi se mișcă mult față de preț.':'Zonă normală.',dfP<15?'up':dfP>85?'dn':'mu',dfP==null?'':`mai mic decât ${nf(100-dfP)}% din istoric`),
+  tile('NVT Signal',nf(nv,1),nvP==null?'':nvP>80?'Rețea scumpă față de volumul transferat.':nvP<20?'Rețea ieftină față de volumul transferat.':'Zonă normală.',nvP>80?'dn':nvP<20?'up':'mu',nvP==null?'':`percentila ${nf(nvP)} din istoric`),
+  tile('Profit minus pierdere realizate, 24 h',sg(net,(net>0?'+':'')+usd(net)),net<0?'Pierderile realizate depășesc profiturile.':'Profiturile depășesc pierderile.',net<0?'dn':'up',`profit ${usd(g.realized_profit_sum_24h)} · pierdere ${usd(g.realized_loss_sum_24h)}`)].join('');
+ drawMx();drawGap();drawPs();drawXw();drawSc();drawCp();drawRo();drawWk();drawEr()}
+const MG=[['Retail, sub 1',0,1],['Mijlocii, 1–100',1,100],['Balene mici, 100–1.000',100,1e3],['Balene, peste 1.000',1e3,1e9]];
+function drawMx(){const R=MG.map(([l,lo,hi])=>({l,s:cg(lo,hi,'supply'),w:cg(lo,hi,'supply_delta_1w'),m:cg(lo,hi,'supply_delta_1m'),rp:crp(lo,hi)})),r=R[0].m,w=R[3].m;
+ const s=r<0&&w>0?sigP('Absorbție instituțională','up',`Retailul a scăzut cu ${nf(-r)} BTC în 30 de zile, iar balenele au crescut cu ${nf(w)} BTC.`):w<0&&r>0?sigP('Distribuție către retail','dn',`Balenele au scăzut cu ${nf(-w)} BTC în 30 de zile, iar retailul a crescut cu ${nf(r)} BTC.`):sigP('Fără divergență','mu',`În 30 de zile retailul și balenele merg în aceeași direcție: ${sgn(r)} și ${sgn(w)} BTC.`);
+ $('#mx').innerHTML=s+`<div class="scroll"><table style="font-size:12.5px"><thead><tr><th>Tabără (BTC)</th><th>Sold</th><th>7 zile</th><th>30 zile</th><th>30 zile %</th><th>Preț mediu</th><th>MVRV</th></tr></thead><tbody>${R.map(x=>`<tr><td>${x.l}</td>${[nf(x.s),sg(x.w,sgn(x.w)),sg(x.m,sgn(x.m)),sg(x.m,pc(x.m/(x.s-x.m||1)*100,2)),pr(x.rp),x.rp?nf(S.price/x.rp,2):'–'].map(v=>`<td class="n">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Balenele de peste 1.000 BTC includ și custodia ETF-urilor și portofelele reci ale burselor.</p>`}
+function drawGap(){const rr=crp(0,1),wr=crp(1e3,1e9),d=rr-wr,o=ago(H2.rr,91),ch=o?(lastN(H2.rr)/o-1)*100:null,m=S.price/rr;
+ $('#gp').innerHTML=`<div class="kp">${tile('Retail, sub 1 BTC',pr(rr),'','mu','MVRV '+nf(m,2))}${tile('Balene, peste 1.000 BTC',pr(wr),'','mu','MVRV '+nf(S.price/wr,2))}${tile('Diferența',usd(Math.abs(d)),'','mu',d>0?'balenele au intrat mai jos':'balenele au intrat mai sus')}</div><p class="note">Balenele au un preț mediu de intrare cu ${usd(Math.abs(d))} mai ${d>0?'mic':'mare'} decât micii investitori.${ch==null?'':` În ultimele 3 luni, prețul mediu al retailului s-a schimbat cu ${pc(ch)}.`}${m>.9&&m<1.1?' Prețul de acum e aproape de prețul mediu al retailului: mulți au cumpărat recent, la prețuri apropiate.':''} Evoluția e în „Semnale în timp”, la „Preț mediu: retail și balene”.</p>`}
+function drawPs(){const I=EN.filter(e=>e[3]&&e[2]&&['ETF','Companie','Stat'].includes(e[1])),b=I.reduce((a,e)=>a+e[2],0),ip=I.reduce((a,e)=>a+e[2]*e[3],0)/b,rr=crp(.01,1),wr=crp(1e3,1e9),P=x=>(S.price/x-1)*100,u=S.prof/(S.prof+S.loss)*100,L=[['Instituțiile urmărite',ip],['Retailul de 0,01–1 BTC',rr],['Balenele de peste 1.000 BTC',wr]].sort((a,b)=>P(a[1])-P(b[1]));
+ $('#ps').innerHTML=`<div class="kp">${[['Instituții urmărite',ip,`${I.length} fonduri, companii, state`],['Retail, 0,01–1 BTC',rr,'din blockchain'],['Balene, peste 1.000 BTC',wr,'din blockchain']].map(([l,p,s])=>tile(l,sg(P(p),pc(P(p))),'','mu',`preț mediu ${pr(p)} · ${s}`)).join('')}</div><p class="note">Instituțiile sunt în medie la ${pc(P(ip))}, iar portofelele retail la ${pc(P(rr))}. Cel mai expus la o scădere: ${L[0][0].toLowerCase()}, cu cel mai mic profit. ${nf(u,1)}% din BTC sunt acum pe profit. Prețurile instituțiilor vin din rapoartele din fila Entități, nu sunt live.</p>`}
+function drawXw(){const ex=EN.filter(e=>e[1]==='Bursă').map(e=>[e[0],e[2]]),lx=[['Bitfinex','bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97'],['Robinhood','bc1ql49ydapnjafl5t2cp9zqpjwe6pdgmxy98859v2']].filter(([,a])=>D[a]).map(([n,a])=>[n,D[a].bal]),all=ex.concat(lx),X=all.reduce((a,x)=>a+x[1],0),pw=Math.max(cg(1e3,1e9,'supply')-X,1),r=X/pw;
+ $('#xw').innerHTML=`<div class="kp">${tile('Pe burse cunoscute',nf(X)+' BTC','','mu',all.map(x=>x[0]).join(', '))}${tile('Balene private, peste 1.000 BTC',nf(pw)+' BTC','','mu','fără burse')}${tile('Raport burse / balene',nf(r,2),r<.5?'Monedele stau mai ales în portofele reci mari.':'Bursele au mult BTC disponibil de vânzare.',r<.5?'up':'dn')}</div><p class="note">Coinbase, Binance și OKX vin din rapoartele din septembrie–noiembrie; Bitfinex și Robinhood sunt live. Lipsesc alte burse, iar balenele includ și custodia ETF-urilor. Raportul arată ordinul de mărime. Tendința, adică un „supply shock”, ar cere istoricul soldurilor burselor, pe care Bitview nu îl are.</p>`}
+function drawSc(){const c=cg(.1,10,'address_count_delta_1m'),s=cg(.1,10,'supply_delta_1m'),n=cg(.1,10,'address_count'),xs=['bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97','bc1ql49ydapnjafl5t2cp9zqpjwe6pdgmxy98859v2'].map(a=>D[a]?.fl?.[2]?.f).filter(x=>x!=null),xf=xs.length?xs.reduce((a,b)=>a+b,0):null;
+ const p=c>0&&s>0&&xf!=null&&xf<0?sigP('Retrageri în custodie proprie','up','Bursele urmărite pierd BTC, iar portofelele de 0,1–10 BTC cresc la număr și la sold.'):c>0&&s>0?sigP('Cresc portofelele mici și medii','up','Portofelele de 0,1–10 BTC cresc la număr și la sold.'):c<0&&s<0?sigP('Scad portofelele mici și medii','dn','Portofelele de 0,1–10 BTC scad la număr și la sold.'):sigP('Fără un val clar','mu','Numărul și soldul portofelelor de 0,1–10 BTC nu merg în aceeași direcție.');
+ $('#sc').innerHTML=p+`<div class="kp">${tile('Portofele de 0,1–10 BTC',nf(n),'','mu',sgn(c)+' în 30 de zile')}${tile('BTC în ele, 30 zile',sg(s,sgn(s)))}${tile('Bitfinex și Robinhood, 30 zile',xf==null?'–':sg(xf,sgn(xf)+' BTC'),'','mu','burse urmărite live')}</div>`}
+function drawCp(){const g=SG||{},L=g.transfer_volume_in_loss_sum_24h,P=g.transfer_volume_in_profit_sum_24h;let ab=0;BC.forEach((c,i)=>{const s=CO[i][0],rp=s?CO[i][1]/s:0;if(c[2]>=.01&&CO[i][2]>0&&rp&&rp<S.price)ab+=CO[i][2]});
+ $('#cp').innerHTML=`<div class="kp">${tile('Mutate în pierdere',nf(L)+' BTC','','mu','pierdere realizată '+usd(g.realized_loss_sum_24h))}${tile('Mutate pe profit',nf(P)+' BTC','','mu','profit realizat '+usd(g.realized_profit_sum_24h))}${tile('Preluate de portofele pe profit',nf(ab)+' BTC','','mu',L?nf(ab/L*100,1)+'% din cât s-a mutat în pierdere':'')}</div><p class="note">În ultimele 24 h s-au mutat ${nf(L)} BTC aflați pe pierdere${L>P?', mai mulți decât cei aflați pe profit. Așa arată de obicei curățarea pozițiilor slabe':''}. „Preluate” înseamnă creșterea netă din 24 h a nivelurilor de portofele cu preț mediu sub prețul de acum. Volumul include și mutări interne și între burse, deci arată direcția, nu vânzări exacte.</p>`}
+function drawRo(){if(!$('#ro'))return;head('#ro',['Sold (BTC)','BTC deținuți','Mutați în 30 de zile','Rotație','Normal pe lună','Față de normal','']);$('#ro tbody').innerHTML=T.map((t,i)=>{const K=BC.map((c,k)=>k).filter(k=>BC[k][1]===i),s=K.reduce((a,k)=>a+CO[k][0],0),m=K.reduce((a,k)=>a+CO[k][7],0),y=K.reduce((a,k)=>a+CO[k][8],0)/12,x=y?m/y:null;return`<tr><td class="m">${lb(t)}</td>${[nf(s),nf(m),s?nf(m/s*100,1)+'%':'–',s?nf(y/s*100,1)+'%':'–',x==null?'–':sg(x-1,'×'+nf(x,2))].map(v=>`<td class="n">${v}</td>`).join('')}<td>${x>=1.5?'<span class="tag o">agitat</span>':x&&x<=.67?'<span class="tag">liniștit</span>':''}</td></tr>`}).join('')}
+function drawWk(){const w=WE;if(!w||!$('#wk'))return;const rs=w.s[1]/w.s[0],rl=w.l[1]/w.l[0];
+ $('#wk').innerHTML=`<div class="kp">${tile('Sub 10 BTC: weekend față de zi lucrătoare',nf(rs*100)+'%','','mu',`${nf(w.s[1])} BTC/zi în weekend, ${nf(w.s[0])} în timpul săptămânii`)}${tile('Peste 100 BTC: weekend față de zi lucrătoare',nf(rl*100)+'%','','mu',`${nf(w.l[1])} BTC/zi în weekend, ${nf(w.l[0])} în timpul săptămânii`)}${tile('Ultimul weekend',nf(w.ls[0])+' / '+nf(w.ls[1]),'','mu','BTC/zi, sub 10 / peste 100 BTC')}</div><p class="note">Media ultimelor 8 săptămâni. ${rl<rs?`Portofelele mari scad mai mult în weekend (${nf(rl*100)}% față de ${nf(rs*100)}%). O mișcare de preț din weekend are în spate mai ales portofele mici și burse, cu lichiditate mică, și se corectează des luni.`:'Portofelele mari rămân active în weekend la fel ca cele mici.'}</p>`}
+function drawEr(){if(!$('#er'))return;head('#er',['Era ultimei mutări','BTC','% din total','Preț mediu','MVRV','Mutați în 30 de zile','% mutat','Față de normal']);const R=HE.map((e,i)=>{const[s,rp,m,y]=HEV[i]||[];return{l:e[0],s,rp,m,x:y?m/(y/12):null}}),o=R.slice(0,4).filter(r=>r.x!=null).sort((a,b)=>b.x-a.x)[0];
+ $('#er tbody').innerHTML=R.map(r=>`<tr${r===o?' class="hl"':''}><td>${r.l}</td>${[nf(r.s),nf(r.s/S.sup*100,1)+'%',pr(r.rp),r.rp?nf(S.price/r.rp,S.price/r.rp>=100?0:2):'–',nf(r.m),r.s?nf(r.m/r.s*100,2)+'%':'–',r.x==null?'–':sg(r.x-1,'×'+nf(r.x,2))].map(v=>`<td class="n">${v}</td>`).join('')}</tr>`).join('');
+ $('#erN').textContent=o?`Cea mai activă generație veche acum: ${o.l}, la ×${nf(o.x,1)} față de o lună obișnuită.${o.x>=1.5?' Deținătorii vechi își mută monedele mai mult decât de obicei, de multe ori ca să vândă pe profit.':''} Monedele sunt grupate după ultima mutare, nu după data cumpărării. Erele sunt despărțite de halving-uri: nov. 2012, iul. 2016, mai 2020, apr. 2024.`:''}
+function drawTB(){if(!$('#tb')||!TBX)return;const I={p2pk:'Cheie publică (P2PK)',p2pkh:'Legacy 1…',p2sh:'P2SH 3…',p2wpkh:'SegWit bc1q…',p2wsh:'SegWit script',p2tr:'Taproot bc1p…'};head('#tb',['Tip','sub 1 BTC','1–100 BTC','100–1.000 BTC','peste 1.000 BTC','Total, 1 an']);
+ $('#tb tbody').innerHTML=TYN.map((k,i)=>{const r=TBX[k]||[0,0,0,0],s=r.reduce((a,b)=>a+b,0)||1;return`<tr><td>${I[k]}</td>${r.map(v=>`<td class="n" style="background:rgba(247,147,26,${(v/s*.5).toFixed(2)})">${nf(v)} <span class="mu">${nf(v/s*100)}%</span></td>`).join('')}<td class="n">${sg(TY1[i],sgn(TY1[i]))}</td></tr>`}).join('');
+ const big=k=>(TBX[k]?.[2]||0)+(TBX[k]?.[3]||0),tot=TYN.reduce((a,k)=>a+big(k),0)||1;$('#tbN').textContent=`Din BTC-ul aflat în adrese de peste 100 BTC, ${nf((big('p2pk')+big('p2pkh'))/tot*100)}% stă în adrese vechi (P2PK și 1…), ${nf(big('p2sh')/tot*100)}% în 3… și ${nf((big('p2wpkh')+big('p2wsh')+big('p2tr'))/tot*100)}% în bc1q și bc1p. Adresele vechi mari sunt mai ales mineri timpurii și fonduri vechi; custodia modernă, ETF-urile și bursele folosesc mai ales bc1q. Procentele din celule arată cum se împarte BTC-ul fiecărui tip; ultima coloană, cât a câștigat sau a pierdut tipul într-un an.`}
+const S2={sopr:['SOPR, 7 zile',h=>[{d:h.sopr,c:'#5aa9ff',w:1.6}],[1],0,x=>nf(x,2)],mvrv:['MVRV',h=>[{d:h.mvrv,c:'#2ebd85',w:1.6}],[1,2.5],0,x=>nf(x,2)],nvt:['NVT Signal',h=>[{d:h.nvt,c:'#c792ea',w:1.6}],[],1,x=>nf(x,0)],df:['Dormancy Flow',h=>[{d:h.df,c:'#ffd166',w:1.6}],[],1,x=>nf(x,0)],cb:['Preț mediu: retail și balene',h=>[{d:h.price,c:'#f7931a',w:2},{d:h.rr,c:'#c792ea',w:1.6},{d:h.wr,c:'#5aa9ff',w:1.6}],[],1,x=>x>=1000?nf(x/1000,x<1e4?1:0)+'k':nf(x)]};
+let s2='sopr',s2r=4;
+function drawS2(){const el=$('#s2');if(!el||!H2.t.length)return;const w=el.clientWidth||1200,h=300,L=58,R=66,B=26,Tt=12,c0=now()-s2r*YS,i0=Math.max(0,H2.t.findIndex(x=>x>=c0)),t=H2.t.slice(i0),[nm,fn,refs,lg,fm]=S2[s2],LS=fn(H2).map(x=>({...x,d:x.d.slice(i0)})),X=i=>L+(w-L-R)*i/Math.max(1,t.length-1);
+ const vals=LS.flatMap(x=>x.d).filter(v=>v!=null&&isFinite(v)&&(!lg||v>0)).concat(refs);if(!vals.length)return;
+ const f=v=>lg?Math.log(v):v,a0=f(Math.min(...vals)),a1=f(Math.max(...vals)),pd=(a1-a0)*.06||.05,Y=v=>Tt+(h-B-Tt)*(1-(f(v)-a0+pd)/(a1-a0+2*pd));let g='';
+ for(let i=0;i<=4;i++){const fv=a0-pd+(a1-a0+2*pd)*i/4,v=lg?Math.exp(fv):fv,y=Y(v);g+=`<line x1="${L}" x2="${w-R}" y1="${y}" y2="${y}" stroke="#1d242d"/><text x="${L-8}" y="${y+4}" text-anchor="end">${fm(v)}</text>`}
+ const step=Math.ceil(t.length/Math.max(4,Math.floor(w/150)));t.forEach((x,i)=>{if(i%step===0&&i<t.length-step/3)g+=`<text x="${X(i)}" y="${h-7}" text-anchor="${i?'middle':'start'}">${new Date(x*1e3).toLocaleDateString('ro-RO',{month:'short',year:'numeric'})}</text>`});
+ const path=(D_,y)=>{let p='',on=0;D_.forEach((v,i)=>{if(v==null||!isFinite(v)){on=0;return}p+=(on?'L':'M')+X(i).toFixed(1)+' '+y(v).toFixed(1);on=1});return p};
+ refs.forEach(v=>{g+=`<line x1="${L}" x2="${w-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#fff" stroke-opacity=".45" stroke-dasharray="4 4"/><text x="${w-R+6}" y="${Y(v)+4}" style="fill:#fff">${fm(v)}</text>`});
+ if(s2!=='cb'){const P=H2.price.slice(i0).map(v=>v>0?Math.log(v):null),ok=P.filter(v=>v!=null),pa=Math.min(...ok),pb=Math.max(...ok);g+=`<path d="${path(P,v=>Tt+(h-B-Tt)*(1-(v-pa)/(pb-pa||1)))}" fill="none" stroke="#f7931a" stroke-opacity=".3" stroke-width="1.4"/>`}
+ LS.forEach(x=>{g+=`<path d="${path(x.d.map(v=>lg&&v<=0?null:v),Y)}" fill="none" stroke="${x.c}" stroke-width="${x.w}"/>`});
+ el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=g;
+ $('#s2T').innerHTML=s2==='cb'?'<span style="color:#f7931a">Preț BTC</span>, <span style="color:#c792ea">preț mediu retail (sub 1 BTC)</span> și <span style="color:#5aa9ff">preț mediu balene (peste 1.000 BTC)</span>':`${nm} <span class="mu">și prețul BTC, estompat</span>`;
+ $('#s2S').innerHTML=Object.entries(S2).map(([k,v])=>`<button data-s="${k}" class="${k===s2?'on':''}">${v[0]}</button>`).join('');$('#s2R').innerHTML=[[1,'1A'],[4,'4A'],[15,'Tot']].map(([k,l])=>`<button data-r="${k}" class="${k===s2r?'on':''}">${l}</button>`).join('');
+ $('#s2N').textContent={sopr:'Sub 1, monedele mutate sunt vândute în pierdere. O coborâre sub 1 urmată de revenire peste 1 a marcat des finalul unei scăderi.',mvrv:'Prețul împărțit la prețul mediu al rețelei. Sub 1 a fost istoric zonă de acumulare; peste 2,5–3, zonă de risc.',nvt:'Capitalizarea împărțită la media volumului transferat on-chain. Mare: prețul a urcat mai repede decât folosirea rețelei. Mic: se transferă mult față de preț.',df:'Capitalizarea împărțită la valoarea anualizată a monedelor vechi mutate (vechime × preț). Minimele au venit când monedele vechi nu se vindeau.',cb:'Când prețul mediu al retailului urcă spre prețul pieței, intră un val de cumpărători noi.'}[s2]}
+$('#s2S').onclick=e=>{const k=e.target.dataset.s;if(k){s2=k;drawS2()}};$('#s2R').onclick=e=>{const k=e.target.dataset.r;if(k){s2r=+k;drawS2()}};
+
+/* clasament */
+function frac(b,lo,hi){if(!DB)return .5;let t=0,ab=0;DB.E.forEach((e,k)=>{if(e<lo*.9999999||e>=hi*.9999999)return;const e2=DB.E[k+1]??e*1.26,c=DB.C[k];t+=c;if(e>=b)ab+=c;else if(e2>b)ab+=c*(e2-b)/(e2-e)});return t?ab/t:.5}
+function rankAt(b,w){if(!AC||w<0||w>=AC.d[0].length||!(b>1e-8))return null;const k=BC.findLastIndex(c=>b>=c[2]*.9999999);if(k<0)return null;let r=1;for(let j=k+1;j<BC.length;j++)r+=AC.d[j][w]||0;return Math.round(r+(AC.d[k][w]||0)*frac(b,BC[k][2],BC[k+1]?.[2]??1e12))}
+function balAt(r,t){if(!(r.done||r.oldest<=t))return null;let b=r.bal;for(const e of r.E){if(e.t<=t)break;b-=e.d/SAT}return Math.max(0,b)}
+async function rank(r){const a=r.a;await loadAC();if(cur!==a)return;const el=$('#rk');if(!el)return;if(!DB){el.textContent='Clasamentul are nevoie de pagina live.';return}
+ const wk=t=>Math.floor((t-W0)/604800)-AC.s,last=AC.d[0].length-1,pts=[['Acum',0],['Acum 30 de zile',30],['Acum 6 luni',182],['Acum 1 an',365],['Acum 3 ani',1095]].map(([l,d])=>{const t=now()-d*86400,b=d?balAt(r,t):r.bal;return[l,b,b==null?null:rankAt(b,d?wk(t):last)]});
+ const R0=pts[0][2],R30=pts[1][2],dv=R0&&R30?R30-R0:null,sr=[];for(let w=0;w<=last;w++){const t=W0+(AC.s+w)*604800+6*86400,b=t>now()?r.bal:balAt(r,t);sr.push(b==null?null:rankAt(b,w))}
+ if($('#rk0'))$('#rk0').textContent=R0?'#'+nf(R0):'–';
+ el.className='';el.innerHTML=`<div class="kp">${pts.map(([l,b,k])=>`<div><span>${l}</span><b class="m">${k?'#'+nf(k):b===0?'fără sold':'–'}</b><span class="m">${b==null?'istoric prea lung':btc(b)+' BTC'}</span></div>`).join('')}</div><p style="margin:10px 0 4px">${dv==null?'':dv>0?`<b class="up">+${nf(dv)} locuri</b> în ultimele 30 de zile: adresa urcă în clasament.`:dv<0?`<b class="dn">−${nf(-dv)} locuri</b> în ultimele 30 de zile: adresa coboară.`:'Același loc ca acum 30 de zile.'}</p><svg id="rkS" height="130"></svg><p class="note">Loc estimat între toate adresele cu sold, din numărul de adrese pe fiecare nivel de sold la data respectivă. O bursă sau un fond are multe adrese.</p>`;
+ const sv=$('#rkS'),W_=sv.clientWidth||780,H_=130,ok=sr.map((v,i)=>[i,v]).filter(x=>x[1]);if(ok.length<2){sv.remove();return}const lo=Math.log(Math.min(...ok.map(x=>x[1]))),hi=Math.log(Math.max(...ok.map(x=>x[1]))),X=i=>70+(W_-80)*i/last,Y=v=>12+(H_-34)*((Math.log(v)-lo)/((hi-lo)||1));
+ let p='',on=0;sr.forEach((v,i)=>{if(!v){on=0;return}p+=(on?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);on=1});
+ sv.setAttribute('viewBox',`0 0 ${W_} ${H_}`);sv.innerHTML=`<text x="62" y="16" text-anchor="end">#${nf(Math.exp(lo))}</text><text x="62" y="${H_-20}" text-anchor="end">#${nf(Math.exp(hi))}</text><text x="70" y="${H_-4}">${dt(W0+AC.s*604800)}</text><text x="${W_-10}" y="${H_-4}" text-anchor="end">azi</text><path d="${p}" fill="none" stroke="#f7931a" stroke-width="2"/>`}
+const dipTxt=d=>d?`Scor ${d.v}/100 din ${d.n} intrări. ${nf(d.f5*100)}% din BTC-ul intrat a venit în zile cu scădere de cel puțin 5%, iar ${nf(d.fm*100)}% când prețul era sub media pe 30 de zile. ${d.v>=65?'Adresa cumpără mai ales când piața scade.':d.v<=35?'Adresa cumpără mai ales după creșteri.':'Adresa intră și la scăderi, și la creșteri.'} 50 înseamnă intrări la întâmplare. Intrările pot fi și mutări interne.`:'Prea puține intrări pentru un scor: e nevoie de cel puțin 3 intrări de peste 0,01 BTC în istoricul citit.';
+function drawWS(){if(!$('#wk2'))return;const A=W.map(a=>[a,D[a]]).filter(x=>x[1]),R=A.filter(x=>x[1].rp&&x[1].bal>0),mv=R.length?R.reduce((s,[,r])=>s+r.bal*S.price,0)/R.reduce((s,[,r])=>s+r.bal*r.rp,0):null,np=R.filter(([,r])=>pnl(r)>0).length;let ru=0,rb=0,vi=0,vc=0;
+ for(const[,r]of A){const x=rpl(r,1);if(x){ru+=x.usd;rb+=x.btc}const y=rpl(r,7);if(y&&y.btc){vi+=y.vin;vc+=y.btc*r.rp}}const best=R.slice().sort((a,b)=>a[1].rp-b[1].rp)[0];
+ $('#wk2').innerHTML=[gauge(conv()),tile('MVRV al listei',nf(mv,2),mv==null?'':mv<1?'Lista e în medie sub prețul de intrare.':mv>2.5?'Profit mare nerealizat: risc de vânzări.':'Lista e în medie pe profit.',mv!=null&&mv<1?'dn':mv>2.5?'dn':'up',`${np} pe profit, ${R.length-np} în pierdere`),tile('Profit realizat 24 h, estimat',rb?sg(ru,(ru>0?'+':'')+usd(ru)):'0 $','','mu',btc(rb)+' BTC ieșiți din adresele urmărite'),tile('SOPR adrese urmărite, 7 zile',vc?nf(vi/vc,2):'–',vc?(vi/vc<1?'Ies în pierdere.':'Ies pe profit.'):'Nicio ieșire în 7 zile.',vc&&vi/vc<1?'dn':'up'),best?tile('Cea mai bună intrare',pr(best[1].rp),'','mu',esc(name(best[0])||sh(best[0]))):''].join('')}
+
+/* file, desenare, pornire */
+const TB=$$('section').map(s=>s.id);
+function tab(){const t=TB.includes(location.hash.slice(1))?location.hash.slice(1):'panou';$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('#nav [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));draw();scrollTo(0,0);requestAnimationFrame(()=>scrollTo(0,0))}
+$('#nav').onclick=e=>{const t=e.target.dataset.t;if(t)location.hash=t};addEventListener('hashchange',tab);
+function draw(){drawS2();drawSig();drawTB();drawCh();drawConc();drawTiers();drawUr();drawTypes();drawYears();drawUx();drawEnt();drawDorm();drawW();drawAl()}
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{drawCh();drawS2();drawUr();drawYears()},150)});
+tiersFromCO();top_();tab();
+(async()=>{await loadTop();if(!isLive){$('#off').style.display='block';setInterval(async()=>{if(!isLive){await loadTop();if(isLive)location.reload()}},60000);return}
+ whales().catch(()=>{});loadDist().catch(()=>{});loadUrpd().catch(()=>{});loadSig().catch(()=>{});loadWE().catch(()=>{});loadPD().catch(()=>{});await loadHist().catch(()=>{});
+ loadW().then(()=>{drawEnt();drawDorm();drawSig();return day()});
+ setInterval(()=>loadTop().then(drawUr),60000);setInterval(()=>whales().catch(()=>{}),45000);setInterval(()=>poll().catch(()=>{}),120000);setInterval(()=>{loadDist().catch(()=>{});loadUrpd().catch(()=>{});loadSig().catch(()=>{})},900000)})();
+}
+</script>
+</body>
+</html>
